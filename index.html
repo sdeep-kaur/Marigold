@@ -45,7 +45,10 @@
     *, *::before, *::after{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
   }
   @media (prefers-color-scheme: dark){
-    :root{
+    /* Only applies when nobody has picked a theme explicitly in Settings (no
+       data-theme attribute). An explicit choice always wins over the system
+       setting, in either direction, via the two attribute rules below. */
+    :root:not([data-theme]){
       --bg: #1A150F;
       --surface: #241D15;
       --surface-sunken: #1E1811;
@@ -62,6 +65,23 @@
       color-scheme: dark;
     }
   }
+  :root[data-theme="dark"]{
+    --bg: #1A150F;
+    --surface: #241D15;
+    --surface-sunken: #1E1811;
+    --ink: #F3ECE2;
+    --ink-soft: #AD9F8C;
+    --border: #38301F;
+    --accent: #F28B3D;
+    --accent-soft: #3A2A16;
+    --accent-mid: #F2C14E;
+    --accent-deep: #FBD3A8;
+    --accent-glow: rgba(242,139,61,0.2);
+    --danger: #E2897C;
+    --on-ink: #1A150F;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"]{ color-scheme: light; }
 
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -100,7 +120,7 @@
   .brand{display:flex; align-items:center; gap:9px;}
   .brand .mark{flex-shrink:0;}
   .brand h1{font-size:1.2rem; font-weight:800; color:var(--ink); letter-spacing:-0.01em;}
-  .brand .tagline{display:block; font-size:0.72rem; color:var(--ink-soft); font-weight:500;}
+  .brand .tagline{display:block; font-size:0.72rem; color:var(--ink-soft); font-weight:500; text-wrap:balance;}
   button.exit{
     border:1px solid var(--border);
     background:var(--surface);
@@ -190,7 +210,10 @@
   .ring-wrap.beat{ animation:heartbeat 0.9s var(--ease-out); }
 
   .trend-note{
-    display:flex; align-items:center; justify-content:center; gap:6px;
+    /* Plain centered text, not a flex row: the string mixes a <b> tag with
+       surrounding text, and flex splits those into separate wrapping items,
+       which broke the sentence into an odd three-column jumble. */
+    text-align:center;
     font-size:0.8rem; color:var(--ink-soft);
   }
   .trend-note b{ color:var(--ink); font-weight:700; }
@@ -247,6 +270,17 @@
   }
   button:disabled{ opacity:0.5; cursor:not-allowed; }
 
+  /* Appearance segmented control */
+  .seg{ display:flex; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .seg-btn{
+    flex:1; background:var(--surface-sunken); border:none; border-left:1px solid var(--border);
+    padding:10px 6px; font-weight:700; font-size:0.85rem; color:var(--ink-soft);
+    cursor:pointer; transition:background .15s ease, color .15s ease;
+  }
+  .seg-btn:first-child{ border-left:none; }
+  .seg-btn[aria-pressed="true"]{ background:var(--accent); color:#fff; }
+  .seg-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+
   /* Forms */
   label.field{ display:flex; flex-direction:column; gap:6px; font-size:0.85rem; font-weight:600; }
   input[type=date], input[type=number], input[type=text], select, textarea{
@@ -292,12 +326,13 @@
   /* List rows: flush, divided by a hairline, not boxed */
   .row-list{ display:flex; flex-direction:column; }
   .row-item{
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
     padding:11px 2px;
     border-bottom:1px solid var(--border);
   }
   .row-list .row-item:last-child{ border-bottom:none; }
-  .row-item .meta{ display:flex; flex-direction:column; gap:2px; }
+  .row-item .meta{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  .row-item button.del{ margin-top:2px; }
   .row-item .meta b{ font-size:0.92rem; font-weight:700; }
   .row-item .meta span{ font-size:0.76rem; color:var(--ink-soft); }
   .row-item button.del{
@@ -444,7 +479,7 @@
           <span class="k"><span class="sw" style="background:var(--accent);"></span>period</span>
           <span class="k"><span class="sw" style="background:var(--accent-mid);"></span>fertile window</span>
         </div>
-        <p class="muted" id="todaySub">Marigold predicts your next period and fertile window from the dates you log — calculated right here on your phone.</p>
+        <p class="muted" id="todaySub">Marigold predicts your next period and fertile window from the dates you log. All of that runs right here on your phone.</p>
         <div class="trend-note" id="trendNote" style="display:none;"></div>
       </div>
 
@@ -456,7 +491,7 @@
 
       <div class="card" style="align-items:center; text-align:center;">
         <h2 style="align-self:flex-start;">Today's safety check-in</h2>
-        <p class="muted" style="align-self:flex-start;">A one-tap note to yourself that you're okay today. Nothing is sent anywhere — it's just for you.</p>
+        <p class="muted" style="align-self:flex-start;">A one-tap note to yourself that you're okay today. It's just for you, nothing is sent anywhere.</p>
         <div class="bloom-wrap compact" id="todayBloom"></div>
         <button type="button" class="checkin-btn todo" id="checkinBtn" style="width:100%;">I'm safe today</button>
       </div>
@@ -536,7 +571,7 @@
     <section class="panel" id="panel-safety">
       <div class="card" style="align-items:center; text-align:center;">
         <h2 style="align-self:flex-start;">This month's bloom</h2>
-        <p class="muted" style="align-self:flex-start;">A quiet record just for you — no one is notified, nothing leaves this browser, and a quiet day here isn't tracked against you. Each check-in blooms a petal; the flower starts fresh each month.</p>
+        <p class="muted" style="align-self:flex-start;">A quiet record just for you. No one is notified, nothing leaves this browser, and a quiet day here isn't held against you. Each check-in blooms a petal, and the flower starts fresh every month.</p>
         <div class="bloom-wrap" id="streakGrid"></div>
         <div class="bloom-caption" id="bloomCaption"></div>
       </div>
@@ -560,6 +595,16 @@
     <!-- ============ SETTINGS ============ -->
     <section class="panel" id="panel-settings">
       <div class="card">
+        <h2>Appearance</h2>
+        <p class="muted">Choose how Marigold looks, or let it follow your device's own setting.</p>
+        <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
+          <button type="button" class="seg-btn" data-theme-choice="system" aria-pressed="true">System</button>
+          <button type="button" class="seg-btn" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" class="seg-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Your defaults</h2>
         <p class="muted">Used until Marigold has enough logged cycles to calculate your own averages.</p>
         <label class="field" for="setCycleLen">Typical cycle length (days)
@@ -573,7 +618,7 @@
 
       <footer class="privacy">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/><path d="M9.5 12l1.8 1.8L14.5 10"/></svg>
-        <span>Everything you type into Marigold — cycle dates, symptoms, check-ins, journal entries, settings — is stored only in this browser's local storage on this device. There is no server, no account, no sync, and no network request this page can make even if it wanted to. Clearing your browser data erases it permanently, with no backup, by design.</span>
+        <span>Everything you type into Marigold (cycle dates, symptoms, check-ins, journal entries, settings) stays only in this browser's local storage on this device. There's no server, no account, no sync, and no network request this page can make, even if it tried to. Clearing your browser data erases it for good, with no backup. That's by design.</span>
       </footer>
 
       <div class="card">
@@ -625,6 +670,40 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function(){
       navigator.serviceWorker.register("sw.js").catch(function(){ /* offline install just won't be available */ });
+    });
+  }
+
+  /* ---------------- appearance (light / dark / system) ---------------- */
+  var THEME_KEY = "marigold_theme";
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function applyTheme(pref){
+    if(pref === "light" || pref === "dark"){
+      document.documentElement.setAttribute("data-theme", pref);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    var resolvedDark = pref === "dark" || (pref !== "light" && darkQuery && darkQuery.matches);
+    if(themeMeta) themeMeta.setAttribute("content", resolvedDark ? "#1A150F" : "#E0680E");
+    document.querySelectorAll("#themeSeg .seg-btn").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-theme-choice") === pref ? "true" : "false");
+    });
+  }
+  var themePref = localStorage.getItem(THEME_KEY) || "system";
+  applyTheme(themePref);
+  var themeSeg = document.getElementById("themeSeg");
+  if(themeSeg){
+    themeSeg.addEventListener("click", function(e){
+      var btn = e.target.closest(".seg-btn");
+      if(!btn) return;
+      themePref = btn.getAttribute("data-theme-choice");
+      localStorage.setItem(THEME_KEY, themePref);
+      applyTheme(themePref);
+    });
+  }
+  if(darkQuery){
+    darkQuery.addEventListener("change", function(){
+      if((localStorage.getItem(THEME_KEY) || "system") === "system") applyTheme("system");
     });
   }
 
@@ -812,9 +891,9 @@
 
       if(prediction.n >= 3 && Math.abs(prediction.trend) >= 0.4){
         trendNote.innerHTML = prediction.trend > 0
-          ? "Your cycles have been running <b>longer</b> lately — the prediction leans into that."
-          : "Your cycles have been running <b>shorter</b> lately — the prediction leans into that.";
-        trendNote.style.display = "flex";
+          ? "Your cycles have been running <b>longer</b> lately, so the prediction leans into that."
+          : "Your cycles have been running <b>shorter</b> lately, so the prediction leans into that.";
+        trendNote.style.display = "block";
       } else {
         trendNote.style.display = "none";
       }
@@ -933,7 +1012,7 @@
 
     var sc = sortedCycles();
     if(sc.length < 1 || logs.length < 2){
-      intro.textContent = "Log at least one period and a few symptom entries to see patterns here. Everything below is calculated from what you've logged on this device — nothing is uploaded.";
+      intro.textContent = "Log at least one period and a few symptom entries to see patterns here. Everything below is calculated from what you've logged on this device. Nothing is uploaded.";
       barsWrap.innerHTML = '<div class="empty">Not enough data yet.</div>';
     } else {
       intro.textContent = "Based on " + logs.length + " symptom entries and " + sc.length + " logged period" + (sc.length===1?"":"s") + ", calculated entirely on this phone.";
@@ -1006,7 +1085,7 @@
       // the two never fight over the same property.
       petals += '<g transform="rotate('+angle+' 100 100)"><ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
         '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms">' +
-        '<title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse></g>';
+        '<title>'+iso+(bloomed?", checked in":"")+'</title></ellipse></g>';
     }
     return {
       svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>',
