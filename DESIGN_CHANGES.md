@@ -243,3 +243,18 @@ Manrope; this is a two-typeface system with each family doing one clearly
 distinct job, not a typeface swapped in for decoration everywhere.
 **Files:** `index.html` (new `@font-face`, selective `font-family`
 overrides), new `fonts/fraunces-variable.woff2`.
+
+### 20. Removed the duplicate monthly bloom from Today, made the one that's left actually bicolor
+The "Today's safety check-in" card rendered a shrunk copy of the exact same
+monthly flower shown full-size on the Safety tab — same data, same SVG,
+twice, with the small copy reading as an indistinct blob rather than a
+flower at that size. Removed the duplicate; the check-in card is now just
+the explanation and the action button, with a one-line pointer to the
+Safety tab for the actual flower. Also rebuilt `buildBloomSVG()` itself as
+a double-layered, bicolor bloom — an outer ring of petals in the base
+orange (`--accent`) and a shorter inner ring, offset a half-step, in the
+golden tip color (`--accent-mid`) — instead of one ring of identical
+petals, which is closer to how a real marigold's layered, bicolor petals
+actually look.
+**Files:** `index.html` (markup, CSS, JS — `buildBloomSVG()`,
+`renderBloom()`).

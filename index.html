@@ -390,7 +390,6 @@
      bloomed petal grows in from the center, staggered by day, so the flower visibly
      builds itself up to today whenever it renders. */
   .bloom-wrap{ width:200px; height:200px; margin:4px auto 0; }
-  .bloom-wrap.compact{ width:120px; height:120px; margin:2px auto 0; }
   .bloom-svg{ width:100%; height:100%; }
   .bloom-svg ellipse{
     transition:fill .45s var(--ease-out), stroke .3s var(--ease-out);
@@ -510,8 +509,7 @@
 
       <div class="card centered">
         <h2>Today's safety check-in</h2>
-        <p class="muted">A one-tap note to yourself that you're okay today. It's just for you, nothing is sent anywhere.</p>
-        <div class="bloom-wrap compact" id="todayBloom"></div>
+        <p class="muted">A one-tap note to yourself that you're okay today. It's just for you, nothing is sent anywhere. Find the full month on the Safety tab.</p>
         <button type="button" class="checkin-btn todo" id="checkinBtn" style="width:100%;">I'm safe today</button>
       </div>
 
@@ -1123,13 +1121,17 @@
     var daysInMonth = new Date(year, month + 1, 0).getDate();
     var todayNum = now.getDate();
     var bloomedCount = 0;
-    var petals = "";
+    var outer = "", inner = "";
     for(var day = 1; day <= daysInMonth; day++){
       var iso = year + "-" + pad2(month + 1) + "-" + pad2(day);
       var bloomed = !!checkins[iso];
       var isToday = day === todayNum;
       var angle = (day / daysInMonth) * 360;
-      var fill = bloomed ? "var(--accent)" : "var(--accent-soft)";
+      // Real marigolds are bicolor and double-layered, not a single ring of
+      // identical petals: an outer ring in the vivid base orange, an inner
+      // ring (offset a half-step, shorter) in the golden tip color.
+      var outerFill = bloomed ? "var(--accent)" : "var(--accent-soft)";
+      var innerFill = bloomed ? "var(--accent-mid)" : "var(--accent-soft)";
       // Unbloomed petals keep their pale, non-judgmental fill, but need a visible
       // outline (not just the near-invisible --border) or the whole ring of them
       // never reads as a flower shape until most days are filled in.
@@ -1139,16 +1141,18 @@
       // building-up sequence on every render instead of waiting out empty gaps.
       var delay = bloomed ? (bloomedCount * 45) : 0;
       if(bloomed) bloomedCount++;
-      // The rotation that places this petal around the bud lives on the <g>, a
+      // The rotation that places each petal around the bud lives on the <g>, a
       // plain SVG attribute the bloom-in animation never touches; the ellipse
       // only ever gets a CSS `transform` (scale) for the animation itself, so
       // the two never fight over the same property.
-      petals += '<g transform="rotate('+angle+' 100 100)"><ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
+      outer += '<g transform="rotate('+angle+' 100 100)"><ellipse cx="100" cy="42" rx="9" ry="21" fill="'+outerFill+'" stroke="'+stroke+'" stroke-width="'+sw+
         '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms">' +
         '<title>'+iso+(bloomed?", checked in":"")+'</title></ellipse></g>';
+      inner += '<g transform="rotate('+(angle + 360/daysInMonth/2)+' 100 100)"><ellipse cx="100" cy="56" rx="6" ry="14" fill="'+innerFill+'" stroke="'+stroke+'" stroke-width="'+(sw*0.8)+
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+20)+'ms"></ellipse></g>';
     }
     return {
-      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>',
+      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + outer + inner + '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/></svg>',
       bloomedCount: bloomedCount,
       daysInMonth: daysInMonth,
       monthName: now.toLocaleDateString(undefined, { month: "long" })
@@ -1160,8 +1164,6 @@
     if(wrap) wrap.innerHTML = built.svg;
     var caption = document.getElementById("bloomCaption");
     if(caption) caption.textContent = built.bloomedCount + " of " + built.daysInMonth + " days this month, " + built.monthName;
-    var todayWrap = document.getElementById("todayBloom");
-    if(todayWrap) todayWrap.innerHTML = built.svg;
   }
 
   var journalNote = document.getElementById("journalNote");
