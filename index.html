@@ -175,6 +175,17 @@
   .ring-legend .k{ display:inline-flex; align-items:center; gap:5px; }
   .ring-legend .sw{ width:8px; height:8px; border-radius:2px; display:inline-block; }
 
+  /* Heartbeat pulse on the ring when a safety check-in is logged */
+  @keyframes heartbeat{
+    0%{ transform:scale(1); }
+    15%{ transform:scale(1.1); }
+    30%{ transform:scale(1); }
+    45%{ transform:scale(1.1); }
+    62%{ transform:scale(1); }
+    100%{ transform:scale(1); }
+  }
+  .ring-wrap.beat{ animation:heartbeat 0.9s var(--ease-out); }
+
   .trend-note{
     display:flex; align-items:center; justify-content:center; gap:6px;
     font-size:0.8rem; color:var(--ink-soft);
@@ -316,13 +327,13 @@
     animation:tickDraw .4s var(--ease-out) forwards;
   }
   @keyframes tickDraw{ to{ stroke-dashoffset:0; } }
-  .streak{ display:flex; gap:6px; flex-wrap:wrap; }
-  .streak .d{
-    width:27px; height:27px; border-radius:8px; display:flex; align-items:center; justify-content:center;
-    font-size:0.68rem; font-weight:700; background:var(--surface-sunken); color:var(--ink-soft);
-    transition:background .3s var(--ease-out), color .3s var(--ease-out);
-  }
-  .streak .d.hit{ background:var(--accent-mid); color:#fff; }
+  /* Monthly bloom: one petal per day of the current month, radiating from a center
+     bud. A checked-in day's petal fills in; everything else stays pale — no visual
+     difference between "missed" and "not yet", so it never reads as punitive. */
+  .bloom-wrap{ width:200px; height:200px; margin:4px auto 0; }
+  .bloom-svg{ width:100%; height:100%; }
+  .bloom-svg ellipse{ transition:fill .45s var(--ease-out), stroke .3s var(--ease-out); }
+  .bloom-caption{ text-align:center; font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
 
   footer.privacy{
     margin-top:2px;
@@ -503,10 +514,11 @@
 
     <!-- ============ SAFETY ============ -->
     <section class="panel" id="panel-safety">
-      <div class="card">
-        <h2>Your check-ins</h2>
-        <p class="muted">A quiet record just for you — no one is notified, nothing leaves this browser, and a quiet day here isn't tracked against you.</p>
-        <div class="streak" id="streakGrid"></div>
+      <div class="card" style="align-items:center; text-align:center;">
+        <h2 style="align-self:flex-start;">This month's bloom</h2>
+        <p class="muted" style="align-self:flex-start;">A quiet record just for you — no one is notified, nothing leaves this browser, and a quiet day here isn't tracked against you. Each check-in blooms a petal; the flower starts fresh each month.</p>
+        <div class="bloom-wrap" id="streakGrid"></div>
+        <div class="bloom-caption" id="bloomCaption"></div>
       </div>
 
       <div class="card">
@@ -800,7 +812,13 @@
     checkins[todayISO()] = true;
     save(KEYS.checkins, checkins);
     renderToday();
-    renderStreak();
+    renderBloom();
+    var ringWrap = document.querySelector(".ring-wrap");
+    if(ringWrap){
+      ringWrap.classList.remove("beat");
+      void ringWrap.offsetWidth; // restart the animation even on repeat clicks
+      ringWrap.classList.add("beat");
+    }
   });
 
   document.getElementById("quickLogDate").value = todayISO();
@@ -941,20 +959,31 @@
     }
   }
 
-  /* ---------------- safety: check-ins + journal ---------------- */
-  function renderStreak(){
-    var grid = document.getElementById("streakGrid");
-    grid.innerHTML = "";
-    var today = new Date();
-    for(var i=13;i>=0;i--){
-      var d = new Date(today); d.setDate(d.getDate()-i);
-      var iso = d.toISOString().slice(0,10);
-      var cell = document.createElement("div");
-      cell.className = "d" + (checkins[iso] ? " hit" : "");
-      cell.textContent = d.getDate();
-      cell.title = iso + (checkins[iso] ? " — checked in" : "");
-      grid.appendChild(cell);
+  /* ---------------- safety: monthly bloom + journal ---------------- */
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+  function renderBloom(){
+    var wrap = document.getElementById("streakGrid");
+    var now = new Date();
+    var year = now.getFullYear(), month = now.getMonth();
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+    var todayNum = now.getDate();
+    var bloomedCount = 0;
+    var petals = "";
+    for(var day = 1; day <= daysInMonth; day++){
+      var iso = year + "-" + pad2(month + 1) + "-" + pad2(day);
+      var bloomed = !!checkins[iso];
+      if(bloomed) bloomedCount++;
+      var isToday = day === todayNum;
+      var angle = (day / daysInMonth) * 360;
+      var fill = bloomed ? "var(--accent)" : "var(--surface-sunken)";
+      var stroke = isToday ? "var(--accent)" : "var(--border)";
+      var sw = isToday ? 1.6 : 1;
+      petals += '<ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" transform="rotate('+angle+' 100 100)"><title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse>';
     }
+    wrap.innerHTML = '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>';
+    document.getElementById("bloomCaption").textContent =
+      bloomedCount + " of " + daysInMonth + " days this month, " +
+      now.toLocaleDateString(undefined, { month: "long" });
   }
 
   document.getElementById("saveJournalBtn").addEventListener("click", function(){
@@ -1011,7 +1040,7 @@
     renderToday();
     renderCycleList();
     renderSymptomList();
-    renderStreak();
+    renderBloom();
     renderJournal();
     if(document.getElementById("panel-insights").classList.contains("active")) renderInsights();
     document.querySelectorAll(".panel").forEach(indexCards);
