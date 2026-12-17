@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marigold</title>
 <meta name="description" content="A private cycle tracker and daily safety check-in. Everything stays on your device.">
-<meta name="theme-color" content="#0E7C86">
+<meta name="theme-color" content="#E0680E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,22 +17,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Design tokens: clinical-premium. One accent (teal), cool neutral grays, a single
-     sans-serif family at varying weight. Layout idea: a circular progress ring as the
-     one real focal object on Today; everything else is flat, quiet, divided rows. */
+  /* Design tokens: clinical-premium, now recolored to a real marigold palette — the
+     flower's own two tones, vivid orange (petal base) and golden yellow (petal tip) —
+     against cool neutral grays, one sans-serif family at varying weight. Layout idea:
+     a circular progress ring as the one real focal object on Today; everything else
+     is flat, quiet, divided rows. */
   :root{
-    --bg: #F4F7F8;
+    --bg: #F7F5F2;
     --surface: #FFFFFF;
-    --surface-sunken: #EDF2F4;
-    --ink: #16212C;
-    --ink-soft: #66788A;
-    --border: #E1E8EC;
-    --accent: #0E7C86;
-    --accent-soft: #DCEEF0;
-    --accent-mid: #8FC7CC;
-    --accent-deep: #075A62;
-    --accent-glow: rgba(14,124,134,0.14);
-    --danger: #BC4132;
+    --surface-sunken: #EFEAE3;
+    --ink: #221B13;
+    --ink-soft: #7A6F60;
+    --border: #E6DED2;
+    --accent: #E0680E;
+    --accent-soft: #FBE3C7;
+    --accent-mid: #F2A924;
+    --accent-deep: #A6460A;
+    --accent-glow: rgba(224,104,14,0.16);
+    --danger: #B23A2B;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
     --radius: 16px;
     --ease-out: cubic-bezier(.33,1,.68,1);
@@ -43,18 +45,17 @@
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg: #0F171E;
-      --surface: #182027;
-      --surface-sunken: #131A20;
-      --ink: #E9EFF3;
-      --ink-soft: #8EA0AE;
-      --border: #263039;
-      --accent: #4FC4CC;
-      --accent-soft: #17333636;
-      --accent-soft: #19353A;
-      --accent-mid: #2E6166;
-      --accent-deep: #A9E7EC;
-      --accent-glow: rgba(79,196,204,0.16);
+      --bg: #1A150F;
+      --surface: #241D15;
+      --surface-sunken: #1E1811;
+      --ink: #F3ECE2;
+      --ink-soft: #AD9F8C;
+      --border: #38301F;
+      --accent: #F28B3D;
+      --accent-soft: #3A2A16;
+      --accent-mid: #F2C14E;
+      --accent-deep: #FBD3A8;
+      --accent-glow: rgba(242,139,61,0.2);
       --danger: #E2897C;
       color-scheme: dark;
     }
@@ -329,10 +330,21 @@
   @keyframes tickDraw{ to{ stroke-dashoffset:0; } }
   /* Monthly bloom: one petal per day of the current month, radiating from a center
      bud. A checked-in day's petal fills in; everything else stays pale — no visual
-     difference between "missed" and "not yet", so it never reads as punitive. */
+     difference between "missed" and "not yet", so it never reads as punitive. Each
+     bloomed petal grows in from the center, staggered by day, so the flower visibly
+     builds itself up to today whenever it renders. */
   .bloom-wrap{ width:200px; height:200px; margin:4px auto 0; }
+  .bloom-wrap.compact{ width:120px; height:120px; margin:2px auto 0; }
   .bloom-svg{ width:100%; height:100%; }
-  .bloom-svg ellipse{ transition:fill .45s var(--ease-out), stroke .3s var(--ease-out); }
+  .bloom-svg ellipse{
+    transition:fill .45s var(--ease-out), stroke .3s var(--ease-out);
+    transform-box:fill-box; transform-origin:center;
+  }
+  @keyframes petalBloom{
+    from{ transform:scale(0.2); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+  .bloom-svg ellipse.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
   .bloom-caption{ text-align:center; font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
 
   footer.privacy{
@@ -435,10 +447,11 @@
         <div class="stat"><div class="n" id="statCount">0</div><div class="l">cycles logged</div></div>
       </div>
 
-      <div class="card">
-        <h2>Today's safety check-in</h2>
-        <p class="muted">A one-tap note to yourself that you're okay today. Nothing is sent anywhere — it's just for you.</p>
-        <button type="button" class="checkin-btn todo" id="checkinBtn">I'm safe today</button>
+      <div class="card" style="align-items:center; text-align:center;">
+        <h2 style="align-self:flex-start;">Today's safety check-in</h2>
+        <p class="muted" style="align-self:flex-start;">A one-tap note to yourself that you're okay today. Nothing is sent anywhere — it's just for you.</p>
+        <div class="bloom-wrap compact" id="todayBloom"></div>
+        <button type="button" class="checkin-btn todo" id="checkinBtn" style="width:100%;">I'm safe today</button>
       </div>
 
       <div class="card">
@@ -961,8 +974,7 @@
 
   /* ---------------- safety: monthly bloom + journal ---------------- */
   function pad2(n){ return n < 10 ? "0" + n : "" + n; }
-  function renderBloom(){
-    var wrap = document.getElementById("streakGrid");
+  function buildBloomSVG(){
     var now = new Date();
     var year = now.getFullYear(), month = now.getMonth();
     var daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -972,18 +984,34 @@
     for(var day = 1; day <= daysInMonth; day++){
       var iso = year + "-" + pad2(month + 1) + "-" + pad2(day);
       var bloomed = !!checkins[iso];
-      if(bloomed) bloomedCount++;
       var isToday = day === todayNum;
       var angle = (day / daysInMonth) * 360;
       var fill = bloomed ? "var(--accent)" : "var(--surface-sunken)";
       var stroke = isToday ? "var(--accent)" : "var(--border)";
       var sw = isToday ? 1.6 : 1;
-      petals += '<ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" transform="rotate('+angle+' 100 100)"><title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse>';
+      // Staggered by bloom order (not raw day number), so the flower plays a quick
+      // building-up sequence on every render instead of waiting out empty gaps.
+      var delay = bloomed ? (bloomedCount * 45) : 0;
+      if(bloomed) bloomedCount++;
+      petals += '<ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms" transform="rotate('+angle+' 100 100)">' +
+        '<title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse>';
     }
-    wrap.innerHTML = '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>';
-    document.getElementById("bloomCaption").textContent =
-      bloomedCount + " of " + daysInMonth + " days this month, " +
-      now.toLocaleDateString(undefined, { month: "long" });
+    return {
+      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>',
+      bloomedCount: bloomedCount,
+      daysInMonth: daysInMonth,
+      monthName: now.toLocaleDateString(undefined, { month: "long" })
+    };
+  }
+  function renderBloom(){
+    var built = buildBloomSVG();
+    var wrap = document.getElementById("streakGrid");
+    if(wrap) wrap.innerHTML = built.svg;
+    var caption = document.getElementById("bloomCaption");
+    if(caption) caption.textContent = built.bloomedCount + " of " + built.daysInMonth + " days this month, " + built.monthName;
+    var todayWrap = document.getElementById("todayBloom");
+    if(todayWrap) todayWrap.innerHTML = built.svg;
   }
 
   document.getElementById("saveJournalBtn").addEventListener("click", function(){
