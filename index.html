@@ -425,6 +425,14 @@
      rotate() presentation attribute makes the CSS value replace the attribute
      entirely, which is what threw the checked-in petals out of position. */
   .bloom-svg path.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
+  /* Center florets are the same per-day data as the petals, just miniaturized --
+     each dot bloods in on the same stagger so the bud finishes the sequence
+     the petals start, instead of sitting there as inert decoration. */
+  .bloom-svg circle{
+    transition:fill .45s var(--ease-out), r .3s var(--ease-out);
+    transform-box:fill-box; transform-origin:center;
+  }
+  .bloom-svg circle.bloomed{ animation:petalBloom .4s var(--ease-spring) backwards; }
   .bloom-caption{ text-align:center; font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
 
   footer.privacy{
@@ -909,28 +917,6 @@
       " C "+(cx+hw*0.95)+" "+(shoulderY+len*0.14)+" "+(cx+hw*0.5)+" "+(baseY-len*0.2)+" "+cx+" "+baseY+" Z";
   }
 
-  // A real marigold's center is a dense cluster of tiny disc florets, not a
-  // smooth dot — reference: the reflected texture visible at the middle of
-  // an actual Tagetes bloom. Scatters small dots in two sizes/tones around
-  // the center so the bud reads as textured floret structure instead of a
-  // flat circle of solid color; the outermost ring is the densest, like a
-  // real disc, with a few last florets dotted into the very middle.
-  function discFlorets(cx, cy, maxR, colorA, colorB){
-    var out = "", rings = [
-      { r: maxR*0.82, n: 16, size: maxR*0.16, color: colorA },
-      { r: maxR*0.55, n: 11, size: maxR*0.14, color: colorB },
-      { r: maxR*0.26, n: 6,  size: maxR*0.12, color: colorA }
-    ];
-    rings.forEach(function(ring, ri){
-      for(var i=0;i<ring.n;i++){
-        var a = (i/ring.n)*2*Math.PI + ri*0.35;
-        var x = cx + ring.r*Math.sin(a), y = cy - ring.r*Math.cos(a);
-        out += '<circle cx="'+x+'" cy="'+y+'" r="'+ring.size+'" fill="'+ring.color+'"/>';
-      }
-    });
-    return out;
-  }
-
   /* ---------------- render: today (cycle flower) ---------------- */
   // One petal per day of the predicted cycle, radiating from a center bud —
   // the same technique as the Safety tab's monthly bloom, reused to read
@@ -1208,7 +1194,7 @@
     var daysInMonth = new Date(year, month + 1, 0).getDate();
     var todayNum = now.getDate();
     var bloomedCount = 0;
-    var outer = "", inner = "";
+    var outer = "", inner = "", center = "";
     for(var day = 1; day <= daysInMonth; day++){
       var iso = year + "-" + pad2(month + 1) + "-" + pad2(day);
       var bloomed = !!checkins[iso];
@@ -1239,6 +1225,14 @@
         '<title>'+iso+(bloomed?", checked in":"")+'</title></path></g>';
       inner += '<g transform="rotate('+(angle + 360/daysInMonth/2)+' 100 100)"><path d="'+petalPath(100,100,9,24,6)+'" fill="'+innerFill+'" stroke="'+stroke+'" stroke-width="'+(sw*0.8)+
         '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+20)+'ms"></path></g>';
+      // The center bud is made of the same days as the petals, just zoomed
+      // way in: one tiny disc-floret dot per day, in the same ring order and
+      // the same build-up stagger, so the whole flower -- petals and bud --
+      // blooms in as one piece instead of the center feeling bolted on.
+      var rad = angle * Math.PI / 180;
+      var fx = 100 + 8.2 * Math.sin(rad), fy = 100 - 8.2 * Math.cos(rad);
+      center += '<circle cx="'+fx+'" cy="'+fy+'" r="'+(bloomed?1.5:0.9)+'" fill="'+(bloomed?"var(--accent-mid)":"var(--border)")+
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+35)+'ms"><title>'+iso+(bloomed?", checked in":"")+'</title></circle>';
     }
     var defs = '<defs>' +
       '<linearGradient id="bmOuterGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
@@ -1246,7 +1240,7 @@
       '</defs>';
     return {
       svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + defs + outer + inner +
-        '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/>' + discFlorets(100,100,13,"var(--accent-mid)","var(--accent-soft)") + '</svg>',
+        '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/>' + center + '</svg>',
       bloomedCount: bloomedCount,
       daysInMonth: daysInMonth,
       monthName: now.toLocaleDateString(undefined, { month: "long" })

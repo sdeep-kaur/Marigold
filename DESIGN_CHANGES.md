@@ -369,9 +369,10 @@ User question after the petal/color work landed: does the center still
 feel like a marigold? Honest answer: no — the petals had gotten real
 shape and bicolor gradients, but both flower centers were still a flat
 solid-color circle, nothing like a real marigold's center, which is a
-dense cluster of tiny disc florets. Added a `discFlorets()` helper (three
-concentric rings of small dots, alternating tone, outermost ring densest)
-and used it on the Safety bloom's center.
+dense cluster of tiny disc florets. First pass added a generic
+`discFlorets()` helper (three concentric rings of small dots, alternating
+tone, no data behind the color) to the Safety bloom's center — see #26
+for how this became data-driven instead of purely decorative.
 
 First attempt also added it to the Today cycle flower's bud — reverted
 immediately: that bud has to double as the backdrop for the "Cycle day N"
@@ -380,5 +381,21 @@ similar enough lightness to the `--ink-soft` eyebrow text to make "Cycle
 day N" unreadable, caught via a live screenshot before it shipped. The
 cycle flower's bud stays a plain fill; the floret texture lives only on
 the Safety bloom, where there's no text to fight with.
-**Files:** `index.html` (new `discFlorets()` helper, `buildBloomSVG()`
-center; `buildCycleFlowerSVG()` left unchanged after revert).
+**Files:** `index.html` (`buildBloomSVG()` center; `buildCycleFlowerSVG()`
+left unchanged after revert).
+
+### 26. Center floret dots now encode the same check-in data as the petals
+User liked the floret dots from #25 and asked to keep them but give them
+real meaning via color, not just alternate decoratively. Replaced the
+generic `discFlorets()` helper with per-day dots built inside the same
+loop that builds the outer/inner petal rings: one dot per day of the
+month, same angle, same checked-in/not fill logic (gold `--accent-mid`
+if bloomed, dim `--border` if not), and the same bloom-order stagger
+delay the petals already use (`delay+35ms`). The center is no longer
+generic texture sitting on top of the data — it's the same month,
+zoomed in, so the whole flower (petals and bud together) reads as one
+blooming-in sequence instead of a decorated dot bolted onto a data
+visualization. `discFlorets()` removed, now unused.
+**Files:** `index.html` (`buildBloomSVG()` loop + return, `.bloom-svg
+circle` CSS for the transition/bloom-in animation, removed
+`discFlorets()`).
