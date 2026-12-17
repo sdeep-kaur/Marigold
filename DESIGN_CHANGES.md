@@ -399,3 +399,22 @@ visualization. `discFlorets()` removed, now unused.
 **Files:** `index.html` (`buildBloomSVG()` loop + return, `.bloom-svg
 circle` CSS for the transition/bloom-in animation, removed
 `discFlorets()`).
+
+### 27. Today's cycle flower gets the same data-dot center, text moved below
+Natural follow-on to #26: user asked for the same dots-with-meaning
+treatment on Today's cycle flower, and to put the "Cycle day N" / "N days
+to go" text somewhere else that works. The only reason the cycle flower's
+bud stayed a plain fill in #25 was that the text sat centered on top of
+it; moving the text below the flower (new `.ring-caption`, replacing the
+absolutely-positioned `.ring-center` overlay) removed that conflict, so
+the bud could get the same one-dot-per-day treatment as the Safety
+bloom — colored by period (`--accent-deep`) / fertile window
+(`--sage-deep`) / plain (`--border`), matching each day's petal exactly,
+with today's dot picked out by a visible ink-colored ring (a literal "you
+are here" marker the old dual-arc ring used to carry, reintroduced here
+instead of lost). Text keeps its existing size/weight/font, just in
+normal flow under the flower instead of overlaid on it — verified in
+both themes and the empty (no-data) state.
+**Files:** `index.html` (`buildCycleFlowerSVG()` center dots,
+`.ring-caption` replacing `.ring-center`, `.cycle-svg circle` bloom-in
+CSS, HTML markup for the hero card).

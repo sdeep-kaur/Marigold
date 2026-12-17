@@ -223,10 +223,16 @@
   .cycle-svg{ width:100%; height:100%; }
   .cycle-svg path{ transition:fill .4s var(--ease-out), stroke .3s var(--ease-out); transform-box:fill-box; transform-origin:center; }
   .cycle-svg path.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
-  .ring-center{
-    position:absolute; inset:48px; border-radius:50%;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-    text-align:center; pointer-events:none;
+  /* The bud's center dots are the same per-day data as the petals, so they
+     need the same transition/bloom-in treatment the Safety bloom's dots get. */
+  .cycle-svg circle{ transition:fill .4s var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .cycle-svg circle.bloomed{ animation:petalBloom .4s var(--ease-spring) backwards; }
+  /* Text used to sit centered on top of the bud; moved below it so the bud
+     itself could carry the same data-dot treatment as the Safety bloom's
+     center without the floret dots fighting the eyebrow line for contrast. */
+  .ring-caption{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    text-align:center; margin:10px 0 2px;
   }
   .ring-eyebrow{ font-size:0.74rem; font-weight:700; color:var(--ink-soft); }
   .ring-big{ font-family:"Fraunces", var(--font); font-size:1.4rem; font-weight:600; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
@@ -516,10 +522,10 @@
       <div class="card hero">
         <div class="ring-wrap" id="cycleFlowerWrap">
           <div id="cycleFlowerSvg"></div>
-          <div class="ring-center">
-            <span class="ring-eyebrow" id="todayPill">—</span>
-            <span class="ring-big" id="todayHeadline">—</span>
-          </div>
+        </div>
+        <div class="ring-caption">
+          <span class="ring-eyebrow" id="todayPill">—</span>
+          <span class="ring-big" id="todayHeadline">—</span>
         </div>
         <div class="ring-legend" id="ringLegend" style="display:none;">
           <span class="k"><span class="sw" style="background:var(--accent);"></span>period</span>
@@ -943,16 +949,24 @@
       bloomedCount++;
       petals += '<g transform="rotate('+angle+' 111 111)"><path d="'+petalPath(111,111,62,42,13)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
         '" class="bloomed" style="animation-delay:'+delay+'ms"></path></g>';
+      // The center used to stay a plain fill because the "Cycle day N" text
+      // sat on top of it and the floret dots camouflaged the eyebrow line.
+      // Moving that text below the flower (see renderToday/.ring-caption)
+      // freed the bud to carry the same per-day data as the petals, just
+      // miniaturized, exactly like the Safety bloom's center — one dot per
+      // day, same color logic, today's dot picked out with a visible ring.
+      var dotFill = isPeriod ? "var(--accent-deep)" : isFertile ? "var(--sage-deep)" : "var(--border)";
+      var dotR = isToday ? 3.1 : 1.6;
+      var dotStroke = isToday ? ' stroke="var(--ink)" stroke-width="1.1"' : "";
+      var rad = angle * Math.PI / 180;
+      var fx = 111 + 30 * Math.sin(rad), fy = 111 - 30 * Math.cos(rad);
+      petals += '<circle cx="'+fx+'" cy="'+fy+'" r="'+dotR+'" fill="'+dotFill+'"'+dotStroke+' class="bloomed" style="animation-delay:'+(delay+10)+'ms"/>';
     }
     var defs = '<defs>' +
       '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
       '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--sage)"/><stop offset="1" stop-color="var(--sage-deep)"/></linearGradient>' +
       '</defs>';
-    // Unlike the Safety bloom's center, this bud has to double as the
-    // backdrop for the "Cycle day N" / "N days to go" text sitting on top
-    // of it — disc-floret texture here fought with that text for contrast
-    // and made the eyebrow line unreadable, so it stays a plain fill.
-    return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + petals + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/></svg>';
+    return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/>' + petals + '</svg>';
   }
 
   function renderToday(){
