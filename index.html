@@ -40,6 +40,11 @@
     --font-display: "Fraunces", Georgia, "Iowan Old Style", serif;
     --font-body: "Karla", -apple-system, "Segoe UI", sans-serif;
     --radius: 20px;
+    --ease-out: cubic-bezier(.33,1,.68,1);
+    --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
   }
   @media (prefers-color-scheme: dark){
     :root{
@@ -126,6 +131,12 @@
   .panel{display:none; flex-direction:column; gap:6px;}
   .panel.active{display:flex;}
 
+  @keyframes riseIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  .panel.active .card, .panel.active .row-item{
+    animation:riseIn .38s var(--ease-out) backwards;
+    animation-delay:calc(var(--i, 0) * 55ms);
+  }
+
   .card{
     background:var(--surface);
     border:1px solid var(--border);
@@ -160,12 +171,16 @@
   .hero::before{
     width:220px; height:220px; top:-90px; right:-70px;
     background:radial-gradient(circle at 35% 35%, var(--berry-soft), transparent 70%);
+    animation:driftA 9s ease-in-out infinite alternate;
   }
   .hero::after{
     width:160px; height:160px; bottom:-80px; left:-50px;
     background:radial-gradient(circle at 60% 40%, var(--amber-soft), transparent 72%);
     opacity:0.7;
+    animation:driftB 11s ease-in-out infinite alternate;
   }
+  @keyframes driftA{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(-10px,8px) scale(1.06); } }
+  @keyframes driftB{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(8px,-6px) scale(1.08); } }
   .hero .eyebrow{
     font-family:var(--font-display); font-style:italic; font-size:0.92rem;
     color:var(--berry); font-weight:500;
@@ -252,10 +267,10 @@
     font-size:0.95rem;
     cursor:pointer;
     box-shadow:0 6px 16px -6px var(--berry-glow);
-    transition:transform .12s ease, background .15s ease;
+    transition:transform .22s var(--ease-spring), background .15s ease;
   }
   button.primary:hover{background:var(--berry-deep);}
-  button.primary:active{transform:scale(0.97);}
+  button.primary:active{transform:scale(0.96); transition:transform .09s var(--ease-out);}
   button.primary.sage{background:var(--sage); box-shadow:0 6px 16px -6px rgba(76,120,104,0.3);}
   button.primary.sage:hover{background:var(--sage-deep);}
   button.secondary{
@@ -267,10 +282,10 @@
     font-weight:600;
     font-size:0.9rem;
     cursor:pointer;
-    transition:transform .12s ease, border-color .15s ease;
+    transition:transform .22s var(--ease-spring), border-color .15s ease;
   }
   button.secondary:hover{border-color:var(--ink-soft);}
-  button.secondary:active{transform:scale(0.97);}
+  button.secondary:active{transform:scale(0.96); transition:transform .09s var(--ease-out);}
   button.link{
     background:none; border:none; color:var(--berry); font-weight:700; font-size:0.85rem;
     cursor:pointer; padding:4px 0; text-align:left;
@@ -303,9 +318,9 @@
     font-size:0.85rem;
     cursor:pointer;
     user-select:none;
-    transition:background .12s ease, border-color .12s ease, transform .1s ease;
+    transition:background .12s ease, border-color .12s ease, transform .22s var(--ease-spring);
   }
-  .chip:active{transform:scale(0.96);}
+  .chip:active{transform:scale(0.95); transition:transform .08s var(--ease-out);}
   .chip input{display:none;}
   .chip::before{
     content:""; width:14px; height:14px; border-radius:50%;
@@ -348,15 +363,22 @@
     display:flex; align-items:center; justify-content:center; gap:10px;
     padding:17px; border-radius:999px; border:none; cursor:pointer;
     font-weight:700; font-size:1rem;
-    transition:transform .12s ease;
+    transition:transform .22s var(--ease-spring), background .15s ease;
   }
-  .checkin-btn:active{transform:scale(0.98);}
+  .checkin-btn:active{transform:scale(0.97); transition:transform .09s var(--ease-out);}
   .checkin-btn.todo{background:var(--sage); color:#fff; box-shadow:0 6px 16px -6px rgba(76,120,104,0.35);}
   .checkin-btn.done{background:var(--sage-soft); color:var(--sage-deep); border:1px dashed var(--sage);}
+  .checkin-btn .tick{width:18px; height:18px; flex-shrink:0;}
+  .checkin-btn .tick path{
+    stroke-dasharray:1; stroke-dashoffset:1;
+    animation:tickDraw .4s var(--ease-out) forwards;
+  }
+  @keyframes tickDraw{ to{ stroke-dashoffset:0; } }
   .streak{display:flex; gap:6px; flex-wrap:wrap;}
   .streak .d{
     width:28px; height:28px; border-radius:9px; display:flex; align-items:center; justify-content:center;
     font-size:0.68rem; font-weight:700; background:var(--surface-sunken); color:var(--ink-soft);
+    transition:background .3s var(--ease-out), color .3s var(--ease-out);
   }
   .streak .d.hit{background:var(--sage); color:#fff;}
 
@@ -547,8 +569,8 @@
     <!-- ============ SAFETY ============ -->
     <section class="panel" id="panel-safety">
       <div class="card">
-        <h2>Check-in streak</h2>
-        <p class="muted">Last 14 days. A quiet record just for you — no one is notified, nothing leaves this browser.</p>
+        <h2>Your check-ins</h2>
+        <p class="muted">A quiet record just for you — no one is notified, nothing leaves this browser, and a quiet day here isn't tracked against you.</p>
         <div class="streak" id="streakGrid"></div>
       </div>
 
@@ -677,13 +699,31 @@
   }
 
   /* ---------------- tabs ---------------- */
+  // Staggers each card/row's entrance (reads the --i custom property set by indexCards()),
+  // and restarts it by replaying the WAAPI animation so switching tabs feels alive instead
+  // of an instant display:none swap.
+  function indexCards(panel){
+    var items = panel.querySelectorAll(".card, .row-item");
+    items.forEach(function(el, i){ el.style.setProperty("--i", i); });
+  }
+  function playPanelIn(panel){
+    indexCards(panel);
+    if(!("animate" in panel)) return;
+    panel.animate(
+      [{ opacity:0, transform:"translateY(6px)" }, { opacity:1, transform:"translateY(0)" }],
+      { duration:220, easing:"cubic-bezier(.33,1,.68,1)" }
+    );
+  }
+
   var tabsEl = document.getElementById("tabs");
   tabsEl.addEventListener("click", function(e){
     var btn = e.target.closest("button[data-panel]");
     if(!btn) return;
     document.querySelectorAll("nav.tabs button").forEach(function(b){ b.classList.toggle("active", b===btn); });
-    document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("active", p.id === "panel-"+btn.dataset.panel); });
+    var target = document.getElementById("panel-"+btn.dataset.panel);
+    document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("active", p === target); });
     if(btn.dataset.panel === "insights") renderInsights();
+    playPanelIn(target);
   });
 
   /* ---------------- quick exit decoy ---------------- */
@@ -814,7 +854,9 @@
 
     var ci = document.getElementById("checkinBtn");
     var didToday = !!checkins[todayISO()];
-    ci.textContent = didToday ? "✓ Checked in for today" : "I'm safe today";
+    ci.innerHTML = didToday
+      ? '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M4 13l5 5L20 6"/></svg><span>Checked in for today</span>'
+      : "I'm safe today";
     ci.className = "checkin-btn " + (didToday ? "done" : "todo");
   }
 
@@ -1036,6 +1078,7 @@
     renderStreak();
     renderJournal();
     if(document.getElementById("panel-insights").classList.contains("active")) renderInsights();
+    document.querySelectorAll(".panel").forEach(indexCards);
   }
 
   renderAll();
