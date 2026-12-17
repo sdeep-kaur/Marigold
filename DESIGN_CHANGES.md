@@ -325,3 +325,41 @@ color instead of `--accent-mid`. Period petals, the monthly bloom, and
 every other use of the orange family are unchanged.
 **Files:** `index.html` (new `--sage`/`--sage-deep` tokens in all 3 theme
 blocks, `cfFertileGrad` gradient, legend swatch).
+
+### 24. Senior-level pass against Vercel's Web Interface Guidelines
+Requested as a direct "review as a senior designer" pass, applying the
+`web-design-guidelines` skill's checklist plus a manual visual review of
+every tab, in both themes. Fixed the real, unambiguous findings:
+- Every form input/select/textarea/checkbox was missing `name` and
+  `autocomplete` — added both (`autocomplete="off"` throughout, since
+  nothing syncs and nothing benefits from cross-device autofill); number
+  inputs also got `inputmode="numeric"`.
+- `symNote`'s placeholder used `"..."` while the rest of the app (journal
+  truncation) already used a real `"…"` — made it consistent.
+- Straight quotes around `"Quick exit"` in the About card's copy → curly
+  `“Quick exit”`.
+- No `aria-live` feedback when a save action succeeds — a screen-reader
+  user got silence, not confirmation, after "Save entry," "Log this
+  period," "Add to journal," "Save defaults," or "Erase all data." Added
+  one shared visually-hidden `aria-live="polite"` region and an
+  `announce()` helper, wired into all five actions.
+- No `touch-action: manipulation` / `-webkit-tap-highlight-color` anywhere,
+  despite this being an entirely touch-driven app — added both globally to
+  every interactive control, removing the default double-tap-zoom delay
+  and the stock gray tap flash that clashed with the palette.
+- The self-hosted Manrope file (the critical, above-the-fold font) wasn't
+  preloaded, causing an avoidable brief FOUT — added `<link rel="preload">`.
+- Added `translate="no"` to the "Marigold" wordmark.
+
+Also recorded as deliberate, not fixed: the guideline's generic Title Case
+recommendation for headings/buttons directly conflicts with this app's
+sentence-case voice, itself a considered earlier fix (#18) to remove a
+templated "eyebrow label" look — reverting it would trade real work for a
+generic rule that doesn't know this app's voice, so sentence case stays.
+Likewise kept `theme-color` as the brand accent rather than the literal
+page background (standard PWA convention), and didn't add URL-per-tab
+state (no sharing/bookmarking use case for a private, single-user,
+offline app).
+**Files:** `index.html` (head `<link rel=preload>`, global touch-action
+rule, `.visually-hidden` utility + live region + `announce()`, `name`/
+`autocomplete`/`inputmode` on all form fields, 2 copy fixes).
