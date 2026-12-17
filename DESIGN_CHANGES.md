@@ -258,3 +258,20 @@ petals, which is closer to how a real marigold's layered, bicolor petals
 actually look.
 **Files:** `index.html` (markup, CSS, JS — `buildBloomSVG()`,
 `renderBloom()`).
+
+### 21. Replaced ellipse petals with an actual marigold petal shape + bicolor gradients
+Downloaded real reference photos of Tagetes blooms (Wikimedia Commons —
+`Tagetes erecta 2.jpg`, `French marigold Tagetes patula.jpg`) and compared
+them directly against the app's flat pointed-oval petals. Real ray florets
+are rounded, spoon-wide paddles with a soft dimple at the tip, not pointed
+ovals, and they're bicolor within a single petal — brighter/golden near the
+disc, deepening toward the outer edge — not one flat color per petal.
+Added a shared `petalPath()` helper (a hand-built bezier path instead of
+`<ellipse>`) used by both flowers, and gave bloomed/period/fertile petals a
+base-to-tip linear gradient (`cfPeriodGrad`/`cfFertileGrad` on the cycle
+flower, `bmOuterGrad`/`bmInnerGrad` on the monthly bloom) instead of a flat
+fill. Plain/unbloomed petals stay flat and pale, unchanged. Verified live
+in light and dark theme and at zero check-ins (still reads as a full
+flower, just pale).
+**Files:** `index.html` (CSS: `path` selectors replacing `ellipse`; JS:
+new `petalPath()`, both flower builders).
