@@ -17,8 +17,9 @@ nothing for the page to send even if it wanted to — check the code.
   gradually lengthening or shortening, instead of just averaging everything flat.
 - **On-device insights** — surfaces which symptoms show up most in the days before a period,
   computed from your own logged entries only.
-- **Daily safety check-in** — a one-tap "I'm safe today" with a 14-day streak, and a private
-  journal entry space.
+- **Daily safety check-in** — a one-tap "I'm safe today" that blooms a petal on a monthly
+  flower (it never marks a missed day as a failure, and starts fresh each month), plus a
+  private journal entry space.
 - **Quick exit** — instantly swaps the whole app for a plain weather-style decoy screen; tap the
   cloud icon to come back.
 
