@@ -171,3 +171,45 @@ Reviewed last, independently, holistically.
 - **Agent 5 vs. Agent 10** disagreed on the orange/ink button-color split. Resolved in favor of Agent 10's holistic, cross-screen read: the split is consistent and intentional (verified by checking every tab), not an accidental inconsistency. **Not changed.**
 - **Agent 8 and Agent 10** independently flagged the identical bloom-petal legibility issue without seeing each other's work — strong convergent signal, treated as the single highest-priority visual fix.
 - **Agent 4**'s one high-severity claim (dark-mode button text contrast) was checked live in a browser by the coordinator and did not reproduce. Excluded from the roadmap entirely.
+
+---
+
+## Post-audit verification — do the colors actually match real marigold flowers?
+
+Agent 8 (Visual Originality) asserted the palette was "drawn from the
+marigold flower itself," per the code's own design-token comment. That
+claim was checked against real references rather than taken on faith.
+
+**Real marigold (Tagetes) color references found:**
+- `#EAA221` — the standard named "marigold" color (Wikipedia, Icons8)
+- `#FCB130` — "bright marigold," an orange-leaning yellow
+- `#C45103` — "lush marigold," a darker true orange
+- Botanically, Tagetes blooms range across golden-yellow, vivid orange, and
+  bronze/maroon, frequently as bicolors within the same flower (deep
+  orange/maroon petals with a golden-yellow center, or the reverse)
+
+**Compared against the app's light-theme tokens:**
+
+| Token | Hex | Verdict |
+|---|---|---|
+| `--accent-mid` (fertile-window arc, bloom center) | `#F2A924` | Nearly identical to the canonical marigold `#EAA221` — within a few RGB points |
+| `--accent` (primary orange, period arc) | `#E0680E` | More saturated than golden-yellow, but matches vivid-orange and "burnt orange" signet-marigold cultivars documented in the sources below |
+| `--accent-deep` (ring marker, bloomed-petal shadow) | `#A6460A` | A rust/mahogany tone, matching the maroon/bronze highlights real Tagetes blooms are documented to have |
+| `--accent-soft` (pale unbloomed petals) | `#FBE3C7` | A pale cream/peach tint — not itself a petal color; works as the "not yet bloomed" base rather than mimicking a real petal |
+
+**Verdict:** the palette isn't an arbitrary orange pick dressed up with a
+flattering comment — the three "real" accent colors land on golden-yellow,
+vivid orange, and rust/mahogany, which is close to the documented color
+spread of actual marigold flowers, including the bicolor deep-orange/
+golden-center pattern many real cultivars have. Agent 8's claim holds up
+under independent verification.
+
+**Sources:**
+- [Marigold (color) — Wikipedia](https://wikipedia.com/wiki/Marigold_(color))
+- [Marigold Color — Icons8](https://icons8.com/colors/marigold)
+- [bright marigold — Mobbin](https://mobbin.com/colors/meaning/bright-marigold.md)
+- [colors.codes — Lush Marigold](https://colors.codes/color/c45103)
+- [Tagetes — Wikipedia](https://www.wikipedia.org/wiki/Tagetes)
+- [African Marigold (Tagetes erecta) — UNL](https://byf.unl.edu/african-marigold-tagetes-erecta/)
+- [French Marigold — NC State Plant Toolbox](https://plants.ces.ncsu.edu/plants/tagetes-patula/common-name/french-marigold)
+- [Marigolds (Tagetes erecta) for the Farmer Florist — Mississippi State Extension](https://extension.msstate.edu/publications/marigolds-tagetes-erecta-for-the-farmer-florist?page=2)

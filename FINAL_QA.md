@@ -81,6 +81,17 @@ fix list rather than "fixed" against a problem that didn't exist. See
 `DESIGN_AUDIT.md` → Agent 4, and `DESIGN_ROADMAP.md` → "Explicitly
 rejected."
 
+## Post-audit verification: palette accuracy
+
+Agent 8's claim that the accent palette is "drawn from the marigold flower
+itself" was checked against real Tagetes/marigold color references
+(web search, not assumption). `--accent-mid` (`#F2A924`) landed within a
+few RGB points of the standard named "marigold" color (`#EAA221`);
+`--accent` and `--accent-deep` matched the vivid-orange and rust/mahogany
+range real marigold cultivars are documented to have. See `DESIGN_AUDIT.md`
+→ "Post-audit verification — do the colors actually match real marigold
+flowers?" for the full comparison and sources.
+
 ## Outstanding
 
 - Real-device confirmation from the user themselves (the LAN link was
