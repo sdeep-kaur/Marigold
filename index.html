@@ -35,6 +35,7 @@
     --accent-deep: #A6460A;
     --accent-glow: rgba(224,104,14,0.16);
     --danger: #B23A2B;
+    --on-ink: #FFFFFF;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
     --radius: 16px;
     --ease-out: cubic-bezier(.33,1,.68,1);
@@ -57,6 +58,7 @@
       --accent-deep: #FBD3A8;
       --accent-glow: rgba(242,139,61,0.2);
       --danger: #E2897C;
+      --on-ink: #1A150F;
       color-scheme: dark;
     }
   }
@@ -160,7 +162,7 @@
   .ring-fertile{ stroke:var(--accent-mid); stroke-linecap:round; transition:stroke-dasharray .5s var(--ease-out), stroke-dashoffset .5s var(--ease-out); }
   .ring-marker{
     position:absolute; width:11px; height:11px; border-radius:50%;
-    background:var(--ink); top:0; left:0; transform:translate(-50%,-50%);
+    background:var(--accent-deep); top:0; left:0; transform:translate(-50%,-50%);
     box-shadow:0 0 0 3px var(--surface);
     transition:top .5s var(--ease-out), left .5s var(--ease-out);
   }
@@ -224,8 +226,8 @@
   }
   button.primary:hover{ background:var(--accent-deep); }
   button.primary:active{ transform:scale(0.97); transition:transform .09s var(--ease-out); }
-  button.primary.sage{ background:var(--ink); }
-  button.primary.sage:hover{ background:var(--accent-deep); }
+  button.primary.sage{ background:var(--ink); color:var(--on-ink); }
+  button.primary.sage:hover{ background:var(--accent-deep); color:var(--on-ink); }
   button.secondary{
     background:var(--surface-sunken);
     color:var(--ink);
@@ -320,7 +322,7 @@
     transition:transform .22s var(--ease-spring), background .15s ease;
   }
   .checkin-btn:active{ transform:scale(0.98); transition:transform .09s var(--ease-out); }
-  .checkin-btn.todo{ background:var(--ink); color:#fff; }
+  .checkin-btn.todo{ background:var(--ink); color:var(--on-ink); }
   .checkin-btn.done{ background:var(--accent-soft); color:var(--accent-deep); border:1px solid var(--accent-mid); }
   .checkin-btn .tick{ width:18px; height:18px; flex-shrink:0; }
   .checkin-btn .tick path{
@@ -344,6 +346,11 @@
     from{ transform:scale(0.2); opacity:0; }
     to{ transform:scale(1); opacity:1; }
   }
+  /* Positional rotation lives on the wrapping <g> (a plain SVG attribute, never
+     touched by CSS); the bloom-in animation only ever sets `transform` on the
+     <ellipse> itself. Animating `transform` on an element that also carries a
+     rotate() presentation attribute makes the CSS value replace the attribute
+     entirely, which is what threw the checked-in petals out of position. */
   .bloom-svg ellipse.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
   .bloom-caption{ text-align:center; font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
 
@@ -986,16 +993,20 @@
       var bloomed = !!checkins[iso];
       var isToday = day === todayNum;
       var angle = (day / daysInMonth) * 360;
-      var fill = bloomed ? "var(--accent)" : "var(--surface-sunken)";
+      var fill = bloomed ? "var(--accent)" : "var(--accent-soft)";
       var stroke = isToday ? "var(--accent)" : "var(--border)";
       var sw = isToday ? 1.6 : 1;
       // Staggered by bloom order (not raw day number), so the flower plays a quick
       // building-up sequence on every render instead of waiting out empty gaps.
       var delay = bloomed ? (bloomedCount * 45) : 0;
       if(bloomed) bloomedCount++;
-      petals += '<ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
-        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms" transform="rotate('+angle+' 100 100)">' +
-        '<title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse>';
+      // The rotation that places this petal around the bud lives on the <g>, a
+      // plain SVG attribute the bloom-in animation never touches; the ellipse
+      // only ever gets a CSS `transform` (scale) for the animation itself, so
+      // the two never fight over the same property.
+      petals += '<g transform="rotate('+angle+' 100 100)"><ellipse cx="100" cy="44" rx="8.5" ry="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms">' +
+        '<title>'+iso+(bloomed?" — checked in":"")+'</title></ellipse></g>';
     }
     return {
       svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + petals + '<circle cx="100" cy="100" r="15" fill="var(--accent)"/></svg>',
