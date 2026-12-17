@@ -39,7 +39,6 @@
     --accent-soft: #FBE3C7;
     --accent-mid: #F2A924;
     --accent-deep: #A6460A;
-    --accent-glow: rgba(224,104,14,0.16);
     --danger: #B23A2B;
     --on-ink: #FFFFFF;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
@@ -65,7 +64,6 @@
       --accent-soft: #3A2A16;
       --accent-mid: #F2C14E;
       --accent-deep: #FBD3A8;
-      --accent-glow: rgba(242,139,61,0.2);
       --danger: #E2897C;
       --on-ink: #1A150F;
       color-scheme: dark;
@@ -82,7 +80,6 @@
     --accent-soft: #3A2A16;
     --accent-mid: #F2C14E;
     --accent-deep: #FBD3A8;
-    --accent-glow: rgba(242,139,61,0.2);
     --danger: #E2897C;
     --on-ink: #1A150F;
     color-scheme: dark;
@@ -93,7 +90,9 @@
   html,body{height:100%;}
   body{
     margin:0;
-    background:var(--bg);
+    /* Distinct from .app's own background so the centered phone-shell reads as
+       intentional framing on wider viewports, not an accidental narrow column. */
+    background:var(--surface-sunken);
     color:var(--ink);
     font-family:var(--font);
     display:flex;
@@ -175,7 +174,7 @@
   /* Flush sections: for read-only history/lists, no boxed chrome, just a heading
      and divided rows, so every screen isn't three stacked identical white cards. */
   .card.flush{
-    background:transparent; border:none; box-shadow:none; padding:8px 2px 4px; gap:8px;
+    background:transparent; border:none; box-shadow:none; padding:8px 20px 4px; gap:8px;
   }
   .card.flush h2{font-size:0.78rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-soft); font-weight:700;}
 
@@ -274,10 +273,6 @@
   }
   button.secondary:hover{ border-color:var(--ink-soft); }
   button.secondary:active{ transform:scale(0.97); transition:transform .09s var(--ease-out); }
-  button.link{
-    background:none; border:none; color:var(--accent); font-weight:700; font-size:0.85rem;
-    cursor:pointer; padding:4px 0; text-align:left;
-  }
   button:disabled{ opacity:0.5; cursor:not-allowed; }
 
   /* Appearance segmented control */
@@ -285,11 +280,12 @@
   .seg-btn{
     flex:1; background:var(--surface-sunken); border:none; border-left:1px solid var(--border);
     padding:10px 6px; font-weight:700; font-size:0.85rem; color:var(--ink-soft);
-    cursor:pointer; transition:background .15s ease, color .15s ease;
+    cursor:pointer; transition:background .15s ease, color .15s ease, transform .22s var(--ease-spring);
   }
   .seg-btn:first-child{ border-left:none; }
   .seg-btn[aria-pressed="true"]{ background:var(--accent); color:#fff; }
   .seg-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .seg-btn:active{ transform:scale(0.96); transition:transform .08s var(--ease-out); }
 
   /* Forms */
   label.field{ display:flex; flex-direction:column; gap:6px; font-size:0.85rem; font-weight:600; }
@@ -436,11 +432,12 @@
     font-size:0.65rem;
     font-weight:700;
     border-radius:10px;
-    transition:color .15s ease;
+    transition:color .15s ease, transform .22s var(--ease-spring);
   }
-  nav.tabs button svg{ width:20px; height:20px; }
+  nav.tabs button svg{ width:20px; height:20px; transition:stroke .15s ease; }
   nav.tabs button.active{ color:var(--accent); }
   nav.tabs button.active svg{ stroke:var(--accent); }
+  nav.tabs button:active{ transform:scale(0.92); transition:transform .08s var(--ease-out); }
   nav.tabs button:focus-visible, button:focus-visible, .chip:focus-within{ outline:2px solid var(--accent); outline-offset:2px; }
 
   /* Decoy / quick-exit screen */
@@ -794,6 +791,10 @@
     document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("active", p === target); });
     if(btn.dataset.panel === "insights") renderInsights();
     playPanelIn(target);
+    // All five panels share one scroll container, so switching tabs otherwise
+    // keeps whatever scroll position the previous tab was left at, and a short
+    // viewport could land mid-page on a tab whose header content was never seen.
+    document.querySelector("main").scrollTop = 0;
   });
 
   /* ---------------- quick exit decoy ---------------- */
@@ -957,9 +958,14 @@
     }
   });
 
-  document.getElementById("quickLogDate").value = todayISO();
-  document.getElementById("quickLogBtn").addEventListener("click", function(){
-    var v = document.getElementById("quickLogDate").value;
+  var quickLogDate = document.getElementById("quickLogDate");
+  var quickLogBtn = document.getElementById("quickLogBtn");
+  quickLogDate.value = todayISO();
+  function updateQuickLogBtn(){ quickLogBtn.disabled = !quickLogDate.value; }
+  quickLogDate.addEventListener("input", updateQuickLogBtn);
+  updateQuickLogBtn();
+  quickLogBtn.addEventListener("click", function(){
+    var v = quickLogDate.value;
     if(!v) return;
     cycles.push({ id: uid(), startDate: v });
     save(KEYS.cycles, cycles);
@@ -968,30 +974,41 @@
 
   /* ---------------- render: log ---------------- */
   var chipsWrap = document.getElementById("symptomChips");
+  var saveLogBtn = document.getElementById("saveLogBtn");
+  var symFlow = document.getElementById("symFlow"), symMood = document.getElementById("symMood"), symNote = document.getElementById("symNote");
+  function updateSaveLogBtn(){
+    var hasSymptom = !!chipsWrap.querySelector("input:checked");
+    saveLogBtn.disabled = !(hasSymptom || symFlow.value || symMood.value || symNote.value.trim());
+  }
   SYMPTOMS.forEach(function(name, i){
     var id = "sym_" + i;
     var label = document.createElement("label");
     label.className = "chip";
     label.innerHTML = '<input type="checkbox" id="'+id+'" value="'+name+'"><span>'+name+'</span>';
     chipsWrap.appendChild(label);
-    label.querySelector("input").addEventListener("change", function(){ label.classList.toggle("checked", this.checked); });
+    label.querySelector("input").addEventListener("change", function(){ label.classList.toggle("checked", this.checked); updateSaveLogBtn(); });
   });
+  symFlow.addEventListener("change", updateSaveLogBtn);
+  symMood.addEventListener("change", updateSaveLogBtn);
+  symNote.addEventListener("input", updateSaveLogBtn);
+  updateSaveLogBtn();
 
   document.getElementById("symDate").value = todayISO();
 
-  document.getElementById("saveLogBtn").addEventListener("click", function(){
+  saveLogBtn.addEventListener("click", function(){
     var date = document.getElementById("symDate").value || todayISO();
     var symptoms = Array.prototype.slice.call(chipsWrap.querySelectorAll("input:checked")).map(function(i){ return i.value; });
-    var flow = document.getElementById("symFlow").value;
-    var mood = document.getElementById("symMood").value;
-    var note = document.getElementById("symNote").value.trim();
+    var flow = symFlow.value;
+    var mood = symMood.value;
+    var note = symNote.value.trim();
     if(!symptoms.length && !flow && !mood && !note) return;
     logs.push({ id: uid(), date: date, symptoms: symptoms, flow: flow, mood: mood, note: note });
     save(KEYS.logs, logs);
     chipsWrap.querySelectorAll("input:checked").forEach(function(i){ i.checked=false; i.closest(".chip").classList.remove("checked"); });
-    document.getElementById("symFlow").value = "";
-    document.getElementById("symMood").value = "";
-    document.getElementById("symNote").value = "";
+    symFlow.value = "";
+    symMood.value = "";
+    symNote.value = "";
+    updateSaveLogBtn();
     renderAll();
   });
 
@@ -1144,12 +1161,18 @@
     if(todayWrap) todayWrap.innerHTML = built.svg;
   }
 
-  document.getElementById("saveJournalBtn").addEventListener("click", function(){
-    var note = document.getElementById("journalNote").value.trim();
+  var journalNote = document.getElementById("journalNote");
+  var saveJournalBtn = document.getElementById("saveJournalBtn");
+  function updateSaveJournalBtn(){ saveJournalBtn.disabled = !journalNote.value.trim(); }
+  journalNote.addEventListener("input", updateSaveJournalBtn);
+  updateSaveJournalBtn();
+  saveJournalBtn.addEventListener("click", function(){
+    var note = journalNote.value.trim();
     if(!note) return;
     journal.push({ id: uid(), ts: new Date().toISOString(), note: note });
     save(KEYS.journal, journal);
-    document.getElementById("journalNote").value = "";
+    journalNote.value = "";
+    updateSaveJournalBtn();
     renderJournal();
   });
 
