@@ -436,3 +436,59 @@ cycle's date range, passed into `buildCycleFlowerSVG()`'s new
 `loggedDaySet` parameter.
 **Files:** `index.html` (new `buildCenterCluster()`, `renderToday()`
 `loggedDaySet` computation, `buildCycleFlowerSVG()` signature/body).
+
+### 29. Fresh-eyes senior-design pass: the hero color was wallpaper, not a hero
+User asked for a cold read: forget the history of this file, imagine a
+senior designer/dev handed this app with only the brief "marigold flower
+theme, for women's periods" — what's actually wrong with it?
+
+The honest answer: the flower illustration was the only piece of the app
+that earned its concept. Everywhere else, the muted terracotta accent had
+been painted onto every piece of chrome — nav icons, the theme segmented
+control, the footer privacy icon, chip borders — which is exactly the
+"SaaS card kit + ambient brand tint" pattern that reads as generic/
+AI-templated, and it diluted the one color the app should have made feel
+special. On top of that: Log's symptom chips had a real usability
+problem (checked vs. unchecked was barely distinguishable, pale-on-pale),
+and Log/Insights/Settings carried zero of the flower's visual language —
+plain white SaaS cards, same radius, same border, regardless of content.
+
+Changes made:
+- **Color got bolder, then got rare.** The accent moved from a muted
+  terracotta (`#B35C19`) to something close to a real marigold's actual
+  saturation (`#E8940F`) — but it was simultaneously stripped out of
+  every piece of chrome it didn't need to be on. Nav active-state is now
+  plain `--ink` plus one 4px gold dot, not a fully recolored icon. The
+  Settings segmented control's selected state is `--ink`, not accent. The
+  footer privacy icon is `--ink-soft`. Accent now only appears on: the
+  flower, one primary CTA per screen, legend swatches, and the Insights
+  bar-fill (a literal gradient echo of the petal gradient) — all places
+  where it's carrying real meaning, not ambient tint.
+- **Chip checked-state fixed for real legibility**, not just restyled:
+  unchecked is a plain outlined pill; checked is a solid `--ink` fill
+  with `--on-ink` text — unambiguous at a glance instead of two pale
+  tints that were too close in value. The checkbox indicator itself is
+  now a small petal silhouette (`border-radius:50% 0 50% 50%`, rotated
+  at rest, unrotated when checked) that only turns gold once checked —
+  the flower motif's smallest possible appearance, and the only place
+  outside the hero flowers where the rare accent still shows up.
+- **A small gold petal mark precedes every section heading** outside the
+  two flower hero cards (`.card:not(.flower) > h2::before`), so Log,
+  Insights, and Settings read as the same app as Today/Safety instead of
+  a generic form UI bolted onto two nice illustrations. The Safety bloom
+  card is explicitly excluded (new `.flower` class) since it already
+  carries the motif at full size.
+- Icons (`icons/*.png`), `manifest.json`, and the JS theme-color meta
+  sync all recolored/updated to the new accent via the same exact-match
+  pixel-remap workflow used in #22, verified zero unmapped colors.
+- New `--on-accent` is now `--ink` itself (not white) in light theme:
+  the brighter gold only has ~2.4:1 contrast against white text (fails
+  AA) but ~6.75:1 against `--ink` (passes comfortably) — recomputed via
+  the same Python luminance check used throughout this file. `--sage`/
+  `--sage-deep` deepened slightly (`#4F6B31`/`#30431C`) to keep a safe
+  margin above 4.5:1 against the new, slightly warmer `--bg`.
+**Files:** `index.html` (`:root` light tokens, nav/seg-btn/footer/chip
+CSS, new `.card h2::before` petal-bullet rule, `.bar-fill` gradient,
+`.flower` class on the Safety bloom card, theme-color meta sync),
+`manifest.json` (`background_color`, `theme_color`), `icons/*.png`
+(recolored).
