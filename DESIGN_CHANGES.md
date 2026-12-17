@@ -418,3 +418,21 @@ both themes and the empty (no-data) state.
 **Files:** `index.html` (`buildCycleFlowerSVG()` center dots,
 `.ring-caption` replacing `.ring-center`, `.cycle-svg circle` bloom-in
 CSS, HTML markup for the hero card).
+
+### 28. Cycle flower's center goes back to a dense cluster, now meaning something new
+User pushback on #27: a ring of dots just repeating the petals' own period/
+fertile data read as redundant, not meaningful — what they'd actually
+liked from #25 was the denser three-ring disc-floret *pattern*, as long
+as it stood for something real, and something the petals don't already
+say. Restored that layout as `buildCenterCluster()` (same 16/11/6-dot
+ring geometry as the original `discFlorets()`), but bound each dot to a
+new source: whether a symptom/mood log exists for that day of the
+current cycle, from the same `logs` array the Log tab writes to. A lit
+dot means "you logged something that day" — never what you logged, so it
+reads as a record of attention, not a mood scoreboard, matching the
+app's existing non-punitive stance on the Safety check-in. `loggedDaySet`
+is computed once in `renderToday()` from `logs` filtered to the current
+cycle's date range, passed into `buildCycleFlowerSVG()`'s new
+`loggedDaySet` parameter.
+**Files:** `index.html` (new `buildCenterCluster()`, `renderToday()`
+`loggedDaySet` computation, `buildCycleFlowerSVG()` signature/body).

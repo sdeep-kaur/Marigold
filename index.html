@@ -923,12 +923,42 @@
       " C "+(cx+hw*0.95)+" "+(shoulderY+len*0.14)+" "+(cx+hw*0.5)+" "+(baseY-len*0.2)+" "+cx+" "+baseY+" Z";
   }
 
+  // The center cluster is deliberately not a second ring of the same period/
+  // fertile data the petals already carry — it's a dense, textured pattern
+  // (three concentric rings, like a real disc floret cluster) that tracks a
+  // different thing: how many days this cycle you've logged a symptom/mood
+  // entry at all, regardless of what it said. A lit dot means "you logged
+  // something that day" — never what you logged — so it stays a record of
+  // attention, not a mood scoreboard.
+  function buildCenterCluster(cx, cy, maxR, loggedDaySet){
+    var out = "", rings = [
+      { r: maxR*0.80, n: 16, size: maxR*0.15 },
+      { r: maxR*0.52, n: 11, size: maxR*0.13 },
+      { r: maxR*0.24, n: 6,  size: maxR*0.11 }
+    ];
+    var slot = 0;
+    rings.forEach(function(ring, ri){
+      for(var i=0;i<ring.n;i++){
+        var day = slot + 1;
+        var logged = loggedDaySet.indexOf(day) !== -1;
+        var a = (i/ring.n)*2*Math.PI + ri*0.35;
+        var x = cx + ring.r*Math.sin(a), y = cy - ring.r*Math.cos(a);
+        var fill = logged ? "var(--accent-mid)" : "var(--border)";
+        var r = logged ? ring.size*1.05 : ring.size*0.65;
+        out += '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"'+
+          (logged ? ' class="bloomed" style="animation-delay:'+(slot*16)+'ms"' : "") + '/>';
+        slot++;
+      }
+    });
+    return out;
+  }
+
   /* ---------------- render: today (cycle flower) ---------------- */
   // One petal per day of the predicted cycle, radiating from a center bud —
   // the same technique as the Safety tab's monthly bloom, reused to read
   // period days, the fertile window, and today's place in the cycle, instead
   // of a dual-arc progress ring unrelated to anything else in the app.
-  function buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, hasData){
+  function buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, hasData, loggedDaySet){
     var petals = "", bloomedCount = 0;
     for(var day = 1; day <= cycleTotal; day++){
       var isPeriod = hasData && day <= periodLen;
@@ -949,24 +979,13 @@
       bloomedCount++;
       petals += '<g transform="rotate('+angle+' 111 111)"><path d="'+petalPath(111,111,62,42,13)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
         '" class="bloomed" style="animation-delay:'+delay+'ms"></path></g>';
-      // The center used to stay a plain fill because the "Cycle day N" text
-      // sat on top of it and the floret dots camouflaged the eyebrow line.
-      // Moving that text below the flower (see renderToday/.ring-caption)
-      // freed the bud to carry the same per-day data as the petals, just
-      // miniaturized, exactly like the Safety bloom's center — one dot per
-      // day, same color logic, today's dot picked out with a visible ring.
-      var dotFill = isPeriod ? "var(--accent-deep)" : isFertile ? "var(--sage-deep)" : "var(--border)";
-      var dotR = isToday ? 3.1 : 1.6;
-      var dotStroke = isToday ? ' stroke="var(--ink)" stroke-width="1.1"' : "";
-      var rad = angle * Math.PI / 180;
-      var fx = 111 + 30 * Math.sin(rad), fy = 111 - 30 * Math.cos(rad);
-      petals += '<circle cx="'+fx+'" cy="'+fy+'" r="'+dotR+'" fill="'+dotFill+'"'+dotStroke+' class="bloomed" style="animation-delay:'+(delay+10)+'ms"/>';
     }
     var defs = '<defs>' +
       '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
       '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--sage)"/><stop offset="1" stop-color="var(--sage-deep)"/></linearGradient>' +
       '</defs>';
-    return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/>' + petals + '</svg>';
+    var cluster = buildCenterCluster(111, 111, 50, loggedDaySet || []);
+    return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/>' + cluster + petals + '</svg>';
   }
 
   function renderToday(){
@@ -1010,7 +1029,11 @@
       var cycleTotal = avgLen;
       var fertileStartDay = daysBetween(last, fertileStart) + 1;
       var fertileEndDay = daysBetween(last, fertileEnd) + 1;
-      flowerWrap.innerHTML = buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, true);
+      // Which cycle-days have a symptom/mood log at all, regardless of what
+      // it says -- this is what the center cluster tracks, not period/fertile.
+      var loggedDaySet = logs.filter(function(l){ return l.date >= last && l.date <= today; })
+        .map(function(l){ return daysBetween(last, l.date) + 1; });
+      flowerWrap.innerHTML = buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, true, loggedDaySet);
       legend.style.display = "flex";
 
       if(prediction.n >= 3 && Math.abs(prediction.trend) >= 0.4){
