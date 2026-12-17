@@ -134,7 +134,7 @@
     transition:transform .12s ease, border-color .15s ease, color .15s ease;
   }
   button.exit:hover{border-color:var(--danger); color:var(--danger);}
-  button.exit:active{transform:scale(0.95);}
+  button.exit:active{transform:scale(0.95); transition:transform .09s var(--ease-out);}
 
   /* ---------- Panels ---------- */
   main{
@@ -175,6 +175,10 @@
 
   /* Today hero: circular progress ring */
   .hero{ align-items:center; text-align:center; }
+  /* Shared by hero-style cards (ring, bloom): centers the card's content but keeps
+     its own heading/intro text left-aligned within that centered column. */
+  .card.centered{ align-items:center; text-align:center; }
+  .card.centered > h2, .card.centered > p{ align-self:flex-start; }
   .ring-wrap{ position:relative; width:188px; height:188px; margin:6px auto 2px; }
   .ring-svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
   .ring-track{ stroke:var(--surface-sunken); }
@@ -182,7 +186,7 @@
   .ring-fertile{ stroke:var(--accent-mid); stroke-linecap:round; transition:stroke-dasharray .5s var(--ease-out), stroke-dashoffset .5s var(--ease-out); }
   .ring-marker{
     position:absolute; width:11px; height:11px; border-radius:50%;
-    background:var(--accent-deep); top:0; left:0; transform:translate(-50%,-50%);
+    background:var(--accent-deep); border:1.5px solid var(--accent); top:0; left:0; transform:translate(-50%,-50%);
     box-shadow:0 0 0 3px var(--surface);
     transition:top .5s var(--ease-out), left .5s var(--ease-out);
   }
@@ -437,7 +441,11 @@
   .decoy.active{ display:flex; }
   .decoy .wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:30px; text-align:center; }
   .decoy .temp{ font-size:3.4rem; font-weight:800; }
-  .decoy .cloud{ cursor:pointer; opacity:0.9; color:var(--ink-soft); }
+  .decoy .cloud{
+    cursor:pointer; opacity:0.9; color:var(--ink-soft);
+    background:none; border:none; padding:4px; border-radius:50%; font-family:var(--font);
+  }
+  .decoy .cloud:focus-visible{ outline:2px solid var(--ink-soft); outline-offset:3px; }
   .decoy .hint{ font-size:0.7rem; color:var(--ink-soft); margin-top:26px; }
 </style>
 </head>
@@ -489,9 +497,9 @@
         <div class="stat"><div class="n" id="statCount">0</div><div class="l">cycles logged</div></div>
       </div>
 
-      <div class="card" style="align-items:center; text-align:center;">
-        <h2 style="align-self:flex-start;">Today's safety check-in</h2>
-        <p class="muted" style="align-self:flex-start;">A one-tap note to yourself that you're okay today. It's just for you, nothing is sent anywhere.</p>
+      <div class="card centered">
+        <h2>Today's safety check-in</h2>
+        <p class="muted">A one-tap note to yourself that you're okay today. It's just for you, nothing is sent anywhere.</p>
         <div class="bloom-wrap compact" id="todayBloom"></div>
         <button type="button" class="checkin-btn todo" id="checkinBtn" style="width:100%;">I'm safe today</button>
       </div>
@@ -569,9 +577,9 @@
 
     <!-- ============ SAFETY ============ -->
     <section class="panel" id="panel-safety">
-      <div class="card" style="align-items:center; text-align:center;">
-        <h2 style="align-self:flex-start;">This month's bloom</h2>
-        <p class="muted" style="align-self:flex-start;">A quiet record just for you. No one is notified, nothing leaves this browser, and a quiet day here isn't held against you. Each check-in blooms a petal, and the flower starts fresh every month.</p>
+      <div class="card centered">
+        <h2>This month's bloom</h2>
+        <p class="muted">A quiet record just for you. No one is notified, nothing leaves this browser, and a quiet day here isn't held against you. Each check-in blooms a petal, and the flower starts fresh every month.</p>
         <div class="bloom-wrap" id="streakGrid"></div>
         <div class="bloom-caption" id="bloomCaption"></div>
       </div>
@@ -654,7 +662,9 @@
 
   <div class="decoy" id="decoy">
     <div class="wrap">
-      <svg class="cloud" id="decoyExit" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17.5 19H9a5 5 0 1 1 1.3-9.8A6 6 0 0 1 22 11a4.5 4.5 0 0 1-.5 8z"/></svg>
+      <button type="button" class="cloud" id="decoyExit" aria-label="Exit weather screen and return to Marigold">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M17.5 19H9a5 5 0 1 1 1.3-9.8A6 6 0 0 1 22 11a4.5 4.5 0 0 1-.5 8z"/></svg>
+      </button>
       <div class="temp" id="decoyTemp">68°</div>
       <div>Partly cloudy</div>
       <div class="hint">Tap the cloud</div>
@@ -774,10 +784,23 @@
 
   /* ---------------- quick exit decoy ---------------- */
   var decoy = document.getElementById("decoy");
-  document.getElementById("exitBtn").addEventListener("click", function(){ decoy.classList.add("active"); });
-  document.getElementById("decoyExit").addEventListener("click", function(){ decoy.classList.remove("active"); });
+  var realAppRegions = [document.querySelector("header.top"), document.querySelector("main"), document.getElementById("tabs")];
+  // Quick exit has to hide the real app from assistive tech too, not just visually:
+  // otherwise a screen-reader or keyboard user could still reach Marigold's controls
+  // while the decoy is shown, defeating the whole point of the feature.
+  function showDecoy(){
+    decoy.classList.add("active");
+    realAppRegions.forEach(function(el){ if(el){ el.setAttribute("aria-hidden","true"); el.inert = true; } });
+    document.getElementById("decoyExit").focus();
+  }
+  function hideDecoy(){
+    decoy.classList.remove("active");
+    realAppRegions.forEach(function(el){ if(el){ el.removeAttribute("aria-hidden"); el.inert = false; } });
+  }
+  document.getElementById("exitBtn").addEventListener("click", showDecoy);
+  document.getElementById("decoyExit").addEventListener("click", hideDecoy);
   document.getElementById("decoyTemp").textContent = (60 + Math.floor(Math.random()*20)) + "°";
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape") decoy.classList.add("active"); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") showDecoy(); });
 
   /* ---------------- derived cycle stats ---------------- */
   function sortedCycles(){
