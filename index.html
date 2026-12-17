@@ -23,11 +23,24 @@
     font-display:swap;
     src:url("fonts/manrope-variable.woff2") format("woff2-variations"), url("fonts/manrope-variable.woff2") format("woff2");
   }
-  /* Design tokens: clinical-premium, now recolored to a real marigold palette — the
-     flower's own two tones, vivid orange (petal base) and golden yellow (petal tip) —
-     against cool neutral grays, one sans-serif family at varying weight. Layout idea:
-     a circular progress ring as the one real focal object on Today; everything else
-     is flat, quiet, divided rows. */
+  /* Fraunces, self-hosted: a warm, slightly organic serif for the handful of
+     display moments (the wordmark, the day-count, stat numbers) that should
+     carry some personality, instead of running the same grotesque at every
+     size for every job. Everything functional stays on Manrope. */
+  @font-face{
+    font-family:"Fraunces";
+    font-style:normal;
+    font-weight:300 900;
+    font-display:swap;
+    src:url("fonts/fraunces-variable.woff2") format("woff2-variations"), url("fonts/fraunces-variable.woff2") format("woff2");
+  }
+  /* Design tokens: a real marigold palette — the flower's own tones, vivid
+     orange and golden yellow against warm neutral paper, Manrope for every
+     functional word and Fraunces for the handful of display moments. Layout
+     idea: Today's hero is a flower, same petal language as the Safety tab's
+     bloom, just reading your cycle instead of your check-ins — one flower,
+     used two ways, instead of a flower on one screen and a generic progress
+     ring on the other. */
   :root{
     --bg: #F7F5F2;
     --surface: #FFFFFF;
@@ -124,7 +137,7 @@
   }
   .brand{display:flex; align-items:center; gap:9px;}
   .brand .mark{flex-shrink:0;}
-  .brand h1{font-size:1.2rem; font-weight:800; color:var(--ink); letter-spacing:-0.01em;}
+  .brand h1{font-family:"Fraunces", var(--font); font-size:1.34rem; font-weight:560; color:var(--ink); letter-spacing:-0.01em;}
   .brand .tagline{display:block; font-size:0.72rem; color:var(--ink-soft); font-weight:500; text-wrap:balance;}
   button.exit{
     border:1px solid var(--border);
@@ -165,7 +178,6 @@
     display:flex;
     flex-direction:column;
     gap:12px;
-    box-shadow:0 1px 2px rgba(16,33,44,0.04);
     margin-bottom:14px;
   }
   .card h2{font-size:1rem; font-weight:700; letter-spacing:-0.01em;}
@@ -174,34 +186,30 @@
   /* Flush sections: for read-only history/lists, no boxed chrome, just a heading
      and divided rows, so every screen isn't three stacked identical white cards. */
   .card.flush{
-    background:transparent; border:none; box-shadow:none; padding:8px 20px 4px; gap:8px;
+    background:transparent; border:none; padding:8px 20px 4px; gap:8px;
   }
-  .card.flush h2{font-size:0.78rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-soft); font-weight:700;}
+  .card.flush h2{font-size:0.88rem; color:var(--ink-soft); font-weight:700;}
 
-  /* Today hero: circular progress ring */
+  /* Today hero: a cycle flower, the same radiating-petal shape the Safety tab's
+     monthly bloom uses, reading cycle day / period / fertile window instead of
+     check-ins — one flower, used two ways, instead of a flower on one screen
+     and an abstract progress ring on the other. */
   .hero{ align-items:center; text-align:center; }
-  /* Shared by hero-style cards (ring, bloom): centers the card's content but keeps
+  /* Shared by hero-style cards (flower, bloom): centers the card's content but keeps
      its own heading/intro text left-aligned within that centered column. */
   .card.centered{ align-items:center; text-align:center; }
   .card.centered > h2, .card.centered > p{ align-self:flex-start; }
-  .ring-wrap{ position:relative; width:188px; height:188px; margin:6px auto 2px; }
-  .ring-svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
-  .ring-track{ stroke:var(--surface-sunken); }
-  .ring-period{ stroke:var(--accent); stroke-linecap:round; transition:stroke-dasharray .5s var(--ease-out), stroke-dashoffset .5s var(--ease-out); }
-  .ring-fertile{ stroke:var(--accent-mid); stroke-linecap:round; transition:stroke-dasharray .5s var(--ease-out), stroke-dashoffset .5s var(--ease-out); }
-  .ring-marker{
-    position:absolute; width:11px; height:11px; border-radius:50%;
-    background:var(--accent-deep); border:1.5px solid var(--accent); top:0; left:0; transform:translate(-50%,-50%);
-    box-shadow:0 0 0 3px var(--surface);
-    transition:top .5s var(--ease-out), left .5s var(--ease-out);
-  }
+  .ring-wrap{ position:relative; width:222px; height:222px; margin:4px auto 2px; }
+  .cycle-svg{ width:100%; height:100%; }
+  .cycle-svg ellipse{ transition:fill .4s var(--ease-out), stroke .3s var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .cycle-svg ellipse.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
   .ring-center{
-    position:absolute; inset:14px; border-radius:50%;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    text-align:center;
+    position:absolute; inset:48px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    text-align:center; pointer-events:none;
   }
-  .ring-eyebrow{ font-size:0.72rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--ink-soft); }
-  .ring-big{ font-size:1.55rem; font-weight:800; color:var(--ink); line-height:1.12; font-variant-numeric:tabular-nums; }
+  .ring-eyebrow{ font-size:0.74rem; font-weight:700; color:var(--ink-soft); }
+  .ring-big{ font-family:"Fraunces", var(--font); font-size:1.4rem; font-weight:600; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
 
   .ring-legend{ display:flex; justify-content:center; gap:16px; font-size:0.74rem; color:var(--ink-soft); }
   .ring-legend .k{ display:inline-flex; align-items:center; gap:5px; }
@@ -241,7 +249,7 @@
     border-left:1px solid var(--border);
   }
   .stat:first-child{ border-left:none; padding-left:0; }
-  .stat .n{ font-weight:800; font-size:1.35rem; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .stat .n{ font-family:"Fraunces", var(--font); font-weight:600; font-size:1.5rem; font-variant-numeric:tabular-nums; color:var(--ink); }
   .stat .l{ font-size:0.7rem; color:var(--ink-soft); line-height:1.3; }
 
   /* Buttons */
@@ -479,16 +487,11 @@
     <!-- ============ TODAY ============ -->
     <section class="panel active" id="panel-today">
       <div class="card hero">
-        <div class="ring-wrap">
-          <svg class="ring-svg" viewBox="0 0 180 180">
-            <circle class="ring-track" cx="90" cy="90" r="70" stroke-width="12" fill="none"/>
-            <circle class="ring-fertile" id="ringFertile" cx="90" cy="90" r="70" stroke-width="12" fill="none" pathLength="100" stroke-dasharray="0 100"/>
-            <circle class="ring-period" id="ringPeriod" cx="90" cy="90" r="70" stroke-width="12" fill="none" pathLength="100" stroke-dasharray="0 100"/>
-          </svg>
-          <div class="ring-marker" id="ringMarker" style="display:none;"></div>
+        <div class="ring-wrap" id="cycleFlowerWrap">
+          <div id="cycleFlowerSvg"></div>
           <div class="ring-center">
             <span class="ring-eyebrow" id="todayPill">—</span>
-            <span class="ring-big" id="todayHeadline">Log a period</span>
+            <span class="ring-big" id="todayHeadline">—</span>
           </div>
         </div>
         <div class="ring-legend" id="ringLegend" style="display:none;">
@@ -860,8 +863,29 @@
     return { length: Math.round(predicted), trend: trend, n: n };
   }
 
-  /* ---------------- render: today (ring) ---------------- */
-  var RING_R = 70;
+  /* ---------------- render: today (cycle flower) ---------------- */
+  // One petal per day of the predicted cycle, radiating from a center bud —
+  // the same technique as the Safety tab's monthly bloom, reused to read
+  // period days, the fertile window, and today's place in the cycle, instead
+  // of a dual-arc progress ring unrelated to anything else in the app.
+  function buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, hasData){
+    var petals = "", bloomedCount = 0;
+    for(var day = 1; day <= cycleTotal; day++){
+      var isPeriod = hasData && day <= periodLen;
+      var isFertile = hasData && day >= fertileStartDay && day <= fertileEndDay;
+      var isToday = hasData && day === dayOfCycle;
+      var fill = isPeriod ? "var(--accent)" : isFertile ? "var(--accent-mid)" : "var(--accent-soft)";
+      var stroke = isToday ? "var(--ink)" : "var(--ink-soft)";
+      var sw = isToday ? 2.2 : 1.1;
+      var angle = (day / cycleTotal) * 360;
+      var delay = bloomedCount * 18;
+      bloomedCount++;
+      petals += '<g transform="rotate('+angle+' 111 111)"><ellipse cx="111" cy="25" rx="11" ry="24" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+
+        '" class="bloomed" style="animation-delay:'+delay+'ms"></ellipse></g>';
+    }
+    return '<svg class="cycle-svg" viewBox="0 0 222 222">' + petals + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/></svg>';
+  }
+
   function renderToday(){
     var last = lastCycleStart();
     var prediction = predictCycleLength();
@@ -872,16 +896,14 @@
     document.getElementById("statCount").textContent = cycles.length;
 
     var pill = document.getElementById("todayPill"), headline = document.getElementById("todayHeadline"), sub = document.getElementById("todaySub");
-    var ringPeriod = document.getElementById("ringPeriod"), ringFertile = document.getElementById("ringFertile");
-    var marker = document.getElementById("ringMarker"), legend = document.getElementById("ringLegend"), trendNote = document.getElementById("trendNote");
+    var flowerWrap = document.getElementById("cycleFlowerSvg");
+    var legend = document.getElementById("ringLegend"), trendNote = document.getElementById("trendNote");
 
     if(!last){
-      pill.textContent = "No periods yet";
-      headline.textContent = "Log a period";
+      pill.textContent = "Cycle tracking";
+      headline.textContent = "No periods logged yet";
       sub.textContent = "Once you log one period start date, Marigold can begin estimating your cycle. Two or more and it starts predicting your next one, weighting your most recent cycles more heavily.";
-      ringPeriod.setAttribute("stroke-dasharray", "0 100");
-      ringFertile.setAttribute("stroke-dasharray", "0 100");
-      marker.style.display = "none";
+      flowerWrap.innerHTML = buildCycleFlowerSVG(avgLen, periodLen, 0, 0, 0, false);
       legend.style.display = "none";
       trendNote.style.display = "none";
     } else {
@@ -905,26 +927,7 @@
       var cycleTotal = avgLen;
       var fertileStartDay = daysBetween(last, fertileStart) + 1;
       var fertileEndDay = daysBetween(last, fertileEnd) + 1;
-      var pct = function(d){ return Math.max(0, Math.min(100, (d/cycleTotal)*100)); };
-
-      // Period arc starts at day 1 (top of the ring, since the <svg> is rotated -90deg).
-      ringPeriod.setAttribute("stroke-dasharray", pct(periodLen) + " 100");
-      ringPeriod.setAttribute("stroke-dashoffset", "0");
-
-      // Fertile arc starts partway around; a negative dashoffset shifts the dash
-      // pattern's start point forward (clockwise) by that many percent.
-      var fertileLen = Math.max(0, pct(fertileEndDay) - pct(fertileStartDay - 1));
-      ringFertile.setAttribute("stroke-dasharray", fertileLen + " 100");
-      ringFertile.setAttribute("stroke-dashoffset", String(-pct(fertileStartDay - 1)));
-
-      // Today marker: plain trigonometry, day 1 at 12 o'clock, clockwise.
-      var dayFraction = ((dayOfCycle - 1) / cycleTotal) % 1;
-      var angle = dayFraction * 2 * Math.PI;
-      var mx = 94 + RING_R * Math.sin(angle);
-      var my = 94 - RING_R * Math.cos(angle);
-      marker.style.left = mx + "px";
-      marker.style.top = my + "px";
-      marker.style.display = "block";
+      flowerWrap.innerHTML = buildCycleFlowerSVG(cycleTotal, periodLen, fertileStartDay, fertileEndDay, dayOfCycle, true);
       legend.style.display = "flex";
 
       if(prediction.n >= 3 && Math.abs(prediction.trend) >= 0.4){

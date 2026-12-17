@@ -173,9 +173,73 @@ starts disabled, becomes enabled the instant a symptom chip is checked.
   across all 5 tabs (Agent 10 overriding Agent 5).
 - The decoy screen's plain look and copy — **intentional**, polish here
   would undermine its purpose (Agent 8).
-- `.card`'s shadow tint, radius/spacing/type-scale tokenization, chip-grid
-  ragged whitespace, stat-row rhythm gap — genuine but low-priority/cosmetic,
-  left as known items rather than risking a visual regression for marginal
-  gain (Agent 1, Agent 3).
 - A claimed "critical" dark-mode button contrast bug (Agent 4) — did not
   reproduce under live verification; excluded entirely.
+
+---
+
+## Visual redesign (post-audit, direct user feedback)
+
+The 14 items above fixed real correctness/accessibility/polish problems but
+left the Today screen's actual *design* untouched — a generic dual-arc
+progress ring with a floating dot marker, uppercase tracked-letter section
+labels, and identical drop-shadowed cards everywhere, none of which traced
+to the flower the app is named for. The user called this out directly and
+asked for a real redesign, not another flat patch. Ground rules came from
+the `frontend-design` skill (ground the design in the real subject matter;
+avoid generic-AI-template tells: uniform card-shadow kits, uppercase tracked
+eyebrow labels, single-word accent gimmicks).
+
+### 15. Today's hero is now a cycle flower, not an abstract ring
+The dual-arc SVG ring + floating "you are here" dot marker is replaced with
+`buildCycleFlowerSVG()`: one petal per predicted cycle day, radiating from a
+center bud — literally the same petal/rotate technique the Safety tab's
+monthly bloom already used and that the earlier audit confirmed actually
+reads as a flower. Petals are colored by what the day means (period days =
+`--accent`, fertile-window days = `--accent-mid`, everything else = pale
+`--accent-soft`), and "today" is marked by giving that one petal a dark
+outline instead of a separate floating element layered on top. Today and
+Safety are now visibly the same flower used two ways, instead of a flower on
+one screen and a generic ring on the other. All underlying math
+(`predictCycleLength`, fertile-window calculation) is untouched — only what
+renders it changed. Verified live in light and dark theme and at phone
+width; zero console errors.
+**Files:** `index.html` (markup, CSS, JS — `renderToday()` and new
+`buildCycleFlowerSVG()`).
+
+### 16. Fixed the "Log a period" / "Log a period start" duplication
+The empty-state ring read "No periods yet" / "Log a period" directly above
+a card titled "Log a period start" with its own "Log this period" button —
+the same instruction said twice in two different voices a few inches apart.
+The flower's center text is now purely a status readout ("Cycle tracking" /
+"No periods logged yet"); the one actionable instruction lives only in the
+card below.
+**Files:** `index.html` (JS: `renderToday()` empty-state copy).
+
+### 17. Removed the uniform card-shadow-on-everything
+`.card` carried the same `box-shadow:0 1px 2px rgba(...)` on every card on
+every screen regardless of content — the generic "SaaS-card-kit" look named
+explicitly in the `frontend-design` skill as a default to avoid. Removed it;
+cards are now separated by border + the surface/surface-sunken contrast
+alone, which was already doing most of the actual separation work.
+**Files:** `index.html` (CSS only).
+
+### 18. Removed uppercase tracked-letter section labels
+`.ring-eyebrow` ("CYCLE DAY 18") and `.card.flush h2` ("PERIOD HISTORY",
+"RECENT SYMPTOM ENTRIES") both used `text-transform:uppercase` +
+`letter-spacing` — a templated "eyebrow label" device the `frontend-design`
+skill names as a generic tell, not something this app's content needed.
+Both are now sentence case, distinguished by weight/color/size instead of
+tracked caps.
+**Files:** `index.html` (CSS only).
+
+### 19. Added Fraunces as a second, deliberate display typeface
+Self-hosted a second variable font (`fonts/fraunces-variable.woff2`, a warm,
+slightly organic serif) alongside the existing self-hosted Manrope, applied
+only to the handful of moments meant to carry personality — the "Marigold"
+wordmark, the cycle flower's center headline, and the three stat numbers.
+Every functional/UI element (buttons, labels, nav, form fields) stays on
+Manrope; this is a two-typeface system with each family doing one clearly
+distinct job, not a typeface swapped in for decoration everywhere.
+**Files:** `index.html` (new `@font-face`, selective `font-family`
+overrides), new `fonts/fraunces-variable.woff2`.
