@@ -308,3 +308,20 @@ light `--on-accent` on `--accent` = 4.71:1, dark `--on-accent` on
 **Files:** `index.html` (all 3 token blocks, new `--on-accent`, 2 CSS
 rules, 1 inline `<meta>`, 1 JS line), `manifest.json`, all 3
 `icons/*.png` (pixel remap, shape/geometry unchanged).
+
+### 23. Sage green for the fertile window, instead of a third shade of orange
+Self-critique after shipping #22: checked the actual HSL values and found
+every neutral token (`--bg`, `--border`, `--ink`, `--ink-soft`) already sat
+in the same 32–36° warm hue band as the accent — true since the app's
+original design, not introduced by the softening pass — and desaturating
+the accent family pulled `--accent`/`--accent-mid`/`--accent-deep` closer
+to each other too, so period vs. fertile-window had started to read as two
+shades of the same orange rather than two distinct states. A real marigold
+plant isn't monochrome either, though — its vivid bloom sits against deep
+green foliage, and the app had no trace of that anywhere. Added `--sage`/
+`--sage-deep` tokens (muted, desaturated green, not a bright kelly green)
+and gave the cycle flower's fertile-window petals and legend swatch that
+color instead of `--accent-mid`. Period petals, the monthly bloom, and
+every other use of the orange family are unchanged.
+**Files:** `index.html` (new `--sage`/`--sage-deep` tokens in all 3 theme
+blocks, `cfFertileGrad` gradient, legend swatch).

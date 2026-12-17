@@ -56,6 +56,8 @@
     --accent-mid: #E0A94A;
     --accent-deep: #7A3E18;
     --on-accent: #FFFFFF;
+    --sage: #739852;
+    --sage-deep: #3F602F;
     --danger: #B23A2B;
     --on-ink: #FFFFFF;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
@@ -82,6 +84,8 @@
       --accent-mid: #E8C07A;
       --accent-deep: #F3D8B8;
       --on-accent: #1A150F;
+      --sage: #9CBD7F;
+      --sage-deep: #CADBB3;
       --danger: #E2897C;
       --on-ink: #1A150F;
       color-scheme: dark;
@@ -99,6 +103,8 @@
     --accent-mid: #E8C07A;
     --accent-deep: #F3D8B8;
     --on-accent: #1A150F;
+    --sage: #9CBD7F;
+    --sage-deep: #CADBB3;
     --danger: #E2897C;
     --on-ink: #1A150F;
     color-scheme: dark;
@@ -501,7 +507,7 @@
         </div>
         <div class="ring-legend" id="ringLegend" style="display:none;">
           <span class="k"><span class="sw" style="background:var(--accent);"></span>period</span>
-          <span class="k"><span class="sw" style="background:var(--accent-mid);"></span>fertile window</span>
+          <span class="k"><span class="sw" style="background:var(--sage);"></span>fertile window</span>
         </div>
         <p class="muted" id="todaySub">Marigold predicts your next period and fertile window from the dates you log. All of that runs right here on your phone.</p>
         <div class="trend-note" id="trendNote" style="display:none;"></div>
@@ -895,9 +901,12 @@
       var isFertile = hasData && day >= fertileStartDay && day <= fertileEndDay;
       var isToday = hasData && day === dayOfCycle;
       // A real marigold ray floret isn't one flat color: it fades from a
-      // deeper tone near the disc to a brighter one at the tip. Period and
-      // fertile petals get that same base-to-tip gradient instead of a
-      // single flat fill; plain days stay flat and pale, same as before.
+      // deeper tone near the disc to a brighter one at the tip. Period
+      // petals get that base-to-tip orange gradient; plain days stay flat
+      // and pale. Fertile-window petals get a muted sage green instead of a
+      // third shade of orange — grounded in the plant's own foliage, not an
+      // arbitrary new brand color — so period and fertile read as two
+      // actually distinct colors, not two shades of the same one.
       var fill = isPeriod ? "url(#cfPeriodGrad)" : isFertile ? "url(#cfFertileGrad)" : "var(--accent-soft)";
       var stroke = isToday ? "var(--ink)" : "var(--ink-soft)";
       var sw = isToday ? 2.2 : 1.1;
@@ -909,7 +918,7 @@
     }
     var defs = '<defs>' +
       '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
-      '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>' +
+      '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--sage)"/><stop offset="1" stop-color="var(--sage-deep)"/></linearGradient>' +
       '</defs>';
     return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + petals + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/></svg>';
   }
