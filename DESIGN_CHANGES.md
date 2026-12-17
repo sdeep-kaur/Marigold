@@ -1,0 +1,181 @@
+# Design Changes — Marigold
+
+What was actually changed, why, and which agent's finding it traces back to.
+Every item here maps 1:1 to a row in `DESIGN_AUDIT.md`. Commits:
+`b7517d3` (decoy accessibility, done before the formal 10-agent audit),
+`0560a84` (P0+P1), `1c4a6e4` (P2).
+
+---
+
+## P0 — Critical
+
+### 1. Self-hosted Manrope (removed Google Fonts)
+**Source: Agent 7 (UX).** Settings' privacy footer says "no network request
+this page can make, even if it tried to" — but the app loaded two Google
+Fonts URLs on every launch, which was simply false. Downloaded the actual
+variable-font file Google was serving (`fonts/manrope-variable.woff2`,
+24KB, covers all 5 weights the app uses) and replaced the `<link>` tags
+with a local `@font-face`. Verified zero network requests to any Google
+domain after the change, and that all 5 font weights still render.
+**Files:** `index.html`, new `fonts/manrope-variable.woff2`.
+
+### 2. Symptom chips are keyboard-reachable
+**Source: Agent 5 (Component Quality).** `.chip input{display:none}`
+removed the checkbox from the tab order entirely — no focusable element
+existed in the whole control, so symptom logging (a core feature) was
+impossible without a mouse. Replaced `display:none` with a standard
+visually-hidden pattern (absolute position, 1px box, clipped) that keeps
+the checkbox in the tab order and reachable by assistive tech; the existing
+`::before` box remains the visible checkbox proxy. The app's existing
+`.chip:focus-within` rule (already present) now actually fires, since
+there's a focusable descendant to trigger it. Verified: Tab reaches the
+checkbox, Space toggles it, the visible chip state updates.
+**Files:** `index.html` (CSS only).
+
+### 3. Reduced-motion gap in the JS tab-switch animation
+**Source: Agent 6 (Animation).** `playPanelIn()` calls
+`panel.animate(...)` via the Web Animations API on every tab switch. The
+CSS `prefers-reduced-motion` rule only zeroes CSS animation/transition
+durations — it has no effect on a JS `.animate()` call, so this one was
+silently ignoring the setting. Added a `matchMedia` check that skips the
+call entirely when reduced motion is requested. Also zeroed
+`animation-delay` in the existing reduced-motion CSS rule, since the
+staggered card/row entrance and bloom-petal animations were still visibly
+popping in one-by-one with only `animation-duration` zeroed.
+**Files:** `index.html` (CSS + JS).
+
+### 4. Fixed `manifest.json` colors
+**Source: Agent 1 (Design System).** `theme_color` was `#8C3A5C` (an
+unrelated plum) and `background_color` was `#FBF7F2`, neither matching the
+app's actual orange/cream palette — causing a jarring, unrelated-color
+flash on the OS splash screen/status bar on launch. Changed to
+`#E0680E`/`#F7F5F2`, matching the live `--accent`/`--bg` tokens (and the
+`<meta name="theme-color">` already in `index.html`, which was correct).
+**Files:** `manifest.json`.
+
+---
+
+## P1 — High value
+
+### 5. Fixed a WCAG AA contrast failure
+**Source: Agent 2 (Typography).** `--ink-soft` (#7A6F60) on
+`--surface-sunken` (#EFEAE3) in light theme computed to ≈4.1:1, below the
+4.5:1 AA minimum for normal text — on the Settings appearance toggle's
+unselected labels and, more importantly, on the privacy-explanation footer
+paragraph itself. Darkened `--ink-soft` to `#6B5F4F`, which computes to
+≈5.2:1 against `--surface-sunken` and ≈6.2:1 against plain `--surface`,
+clearing AA with margin in both contexts. Dark theme's equivalent pairing
+was already fine and untouched.
+**Files:** `index.html` (one token value).
+
+### 6. Fixed bloom-petal legibility at partial counts
+**Source: Agents 8 (Visual Originality) and 10 (Creative Director) —
+independently, without seeing each other's work.** At low-to-mid bloom
+counts the monthly flower read as a disconnected arc of dots, not a flower,
+because unbloomed petals (fill `--accent-soft`, stroke `--border`) were
+nearly invisible against the card background. Gave unbloomed petals a
+visible `--ink-soft` stroke instead of the near-invisible `--border`, and
+bumped default stroke-width slightly (1 → 1.1px). The non-punitive fill
+logic (bloomed vs. unbloomed color difference) was deliberately left
+untouched — this is a legibility fix, not a change to the "a quiet day
+isn't held against you" design intent. Verified with a live screenshot at
+13/31 days checked in: before, a sparse arc; after, a clearly legible
+flower-shaped ring.
+**Files:** `index.html` (JS: `buildBloomSVG()`).
+
+### 7. Confirmation before deleting a journal entry
+**Source: Agent 7 (UX).** Every other delete button in the app (period
+entries, symptom logs) was already single-tap-no-confirm by design — low
+stakes, easy to re-log. But a journal entry may be someone's only record of
+an incident, so losing one to a stray tap costs more than the others.
+Added a `confirm()` step specifically for journal deletes, matching the
+pattern already used for "erase all data." Cycle/symptom deletes were
+deliberately left as single-tap, since the audit judged those low-stakes
+enough that friction there would be annoying rather than protective.
+**Files:** `index.html` (JS: journal delete handler).
+
+### 8. Fixed README's stale feature description
+**Source: Agent 10 (Creative Director).** README advertised "a 14-day
+streak" but the shipped feature (and all the code) implements a monthly
+bloom with no streak concept anywhere (`checkins` is a flat date→bool map).
+Updated the description to match what's actually shipped.
+**Files:** `README.md`.
+
+---
+
+## P2 — Polish
+
+### 9. Aligned flush-section headings with boxed-card headings
+**Source: Agent 3 (Layout & Proportion).** `.card.flush` had only 2px of
+horizontal padding vs. 20px on boxed `.card`s, so "Period history,"
+"Recent symptom entries," and the Insights lists sat ~18px further left
+than other headings on the same screen. Changed flush padding to
+`8px 20px 4px`, matching boxed cards' horizontal inset while keeping the
+vertical/transparent/borderless treatment that distinguishes flush
+sections from boxed ones.
+**Files:** `index.html` (CSS only).
+
+### 10. Removed dead CSS
+**Source: Agents 1 (Design System) and 5 (Component Quality).**
+`--accent-glow` (defined in all 3 theme blocks) and `button.link` were both
+confirmed, via grep, to have zero consumers anywhere in the markup or
+other CSS. Removed both rather than wiring them up, since neither was
+needed by any existing UI.
+**Files:** `index.html` (CSS only).
+
+### 11. Added press-feedback to nav and segmented control
+**Source: Agent 6 (Animation).** Every other interactive control in the
+app (primary/secondary buttons, chips, the check-in button) has a
+scale-down `:active` state with the app's spring easing; the bottom nav
+and the Settings appearance segmented control didn't, despite being
+touched constantly. Added the same `transform:scale()` + spring-easing
+pattern to both, plus a matching color transition on the nav icon's stroke
+so it doesn't snap ahead of the label's fade.
+**Files:** `index.html` (CSS only).
+
+### 12. Reset scroll position on tab switch
+**Source: Agent 9 (Responsive QA) — verified live via Playwright, not just
+read from code.** All 5 panels share one `<main>` scroll container; the
+code toggled which panel was visible but never reset scroll position, so a
+short viewport could land mid-page on a newly opened tab (e.g. missing the
+header of a screen you hadn't scrolled to before). Added
+`main.scrollTop = 0` to the tab-click handler. Verified live: scrolled to
+300px on one tab, switched tabs, confirmed scrollTop reset to 0.
+**Files:** `index.html` (JS: tab click handler).
+
+### 13. Made tablet/desktop centering visually legible
+**Source: Agent 9 (Responsive QA) — verified live at 768×1024.** The
+`.app` shell correctly centers at max-width:460px on wider viewports, but
+`body` and `.app` shared the identical background color, so the centering
+was real but invisible — wide screenshots looked like a possibly-broken
+full-bleed stretch rather than an intentional phone-shell frame. Changed
+`body`'s background to `--surface-sunken` (distinct from `.app`'s
+`--bg`), confirmed with a 900px-wide screenshot that the framing now
+reads as deliberate.
+**Files:** `index.html` (CSS only).
+
+### 14. Wired disabled-button styling to real form validity
+**Source: Agent 5 (Component Quality).** A `button:disabled{opacity:0.5;
+cursor:not-allowed;}` CSS rule existed but no JS ever set `.disabled`, so
+tapping "Save entry," "Add to journal," or "Log this period" with nothing
+filled in just silently did nothing — it looked broken rather than
+unavailable. Added input/change listeners on the relevant fields
+(symptom chips, flow, mood, note / journal textarea / period date) that
+toggle each button's `disabled` attribute live. Verified: "Save entry"
+starts disabled, becomes enabled the instant a symptom chip is checked.
+**Files:** `index.html` (JS: form handlers for all three "save" buttons).
+
+---
+
+## Not changed (and why — see `DESIGN_ROADMAP.md` for full rationale)
+
+- Orange-vs-ink dual button color language — **intentional**, confirmed
+  across all 5 tabs (Agent 10 overriding Agent 5).
+- The decoy screen's plain look and copy — **intentional**, polish here
+  would undermine its purpose (Agent 8).
+- `.card`'s shadow tint, radius/spacing/type-scale tokenization, chip-grid
+  ragged whitespace, stat-row rhythm gap — genuine but low-priority/cosmetic,
+  left as known items rather than risking a visual regression for marginal
+  gain (Agent 1, Agent 3).
+- A claimed "critical" dark-mode button contrast bug (Agent 4) — did not
+  reproduce under live verification; excluded entirely.
