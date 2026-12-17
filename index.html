@@ -909,6 +909,28 @@
       " C "+(cx+hw*0.95)+" "+(shoulderY+len*0.14)+" "+(cx+hw*0.5)+" "+(baseY-len*0.2)+" "+cx+" "+baseY+" Z";
   }
 
+  // A real marigold's center is a dense cluster of tiny disc florets, not a
+  // smooth dot — reference: the reflected texture visible at the middle of
+  // an actual Tagetes bloom. Scatters small dots in two sizes/tones around
+  // the center so the bud reads as textured floret structure instead of a
+  // flat circle of solid color; the outermost ring is the densest, like a
+  // real disc, with a few last florets dotted into the very middle.
+  function discFlorets(cx, cy, maxR, colorA, colorB){
+    var out = "", rings = [
+      { r: maxR*0.82, n: 16, size: maxR*0.16, color: colorA },
+      { r: maxR*0.55, n: 11, size: maxR*0.14, color: colorB },
+      { r: maxR*0.26, n: 6,  size: maxR*0.12, color: colorA }
+    ];
+    rings.forEach(function(ring, ri){
+      for(var i=0;i<ring.n;i++){
+        var a = (i/ring.n)*2*Math.PI + ri*0.35;
+        var x = cx + ring.r*Math.sin(a), y = cy - ring.r*Math.cos(a);
+        out += '<circle cx="'+x+'" cy="'+y+'" r="'+ring.size+'" fill="'+ring.color+'"/>';
+      }
+    });
+    return out;
+  }
+
   /* ---------------- render: today (cycle flower) ---------------- */
   // One petal per day of the predicted cycle, radiating from a center bud —
   // the same technique as the Safety tab's monthly bloom, reused to read
@@ -940,6 +962,10 @@
       '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
       '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--sage)"/><stop offset="1" stop-color="var(--sage-deep)"/></linearGradient>' +
       '</defs>';
+    // Unlike the Safety bloom's center, this bud has to double as the
+    // backdrop for the "Cycle day N" / "N days to go" text sitting on top
+    // of it — disc-floret texture here fought with that text for contrast
+    // and made the eyebrow line unreadable, so it stays a plain fill.
     return '<svg class="cycle-svg" viewBox="0 0 222 222">' + defs + petals + '<circle cx="111" cy="111" r="62" fill="var(--accent-soft)"/></svg>';
   }
 
@@ -1219,7 +1245,8 @@
       '<linearGradient id="bmInnerGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>' +
       '</defs>';
     return {
-      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + defs + outer + inner + '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/></svg>',
+      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + defs + outer + inner +
+        '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/>' + discFlorets(100,100,13,"var(--accent-mid)","var(--accent-soft)") + '</svg>',
       bloomedCount: bloomedCount,
       daysInMonth: daysInMonth,
       monthName: now.toLocaleDateString(undefined, { month: "long" })

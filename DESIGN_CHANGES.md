@@ -363,3 +363,22 @@ offline app).
 **Files:** `index.html` (head `<link rel=preload>`, global touch-action
 rule, `.visually-hidden` utility + live region + `announce()`, `name`/
 `autocomplete`/`inputmode` on all form fields, 2 copy fixes).
+
+### 25. Disc-floret texture in the flower centers, instead of a flat dot
+User question after the petal/color work landed: does the center still
+feel like a marigold? Honest answer: no — the petals had gotten real
+shape and bicolor gradients, but both flower centers were still a flat
+solid-color circle, nothing like a real marigold's center, which is a
+dense cluster of tiny disc florets. Added a `discFlorets()` helper (three
+concentric rings of small dots, alternating tone, outermost ring densest)
+and used it on the Safety bloom's center.
+
+First attempt also added it to the Today cycle flower's bud — reverted
+immediately: that bud has to double as the backdrop for the "Cycle day N"
+/ "N days to go" text sitting on top of it, and the floret dots sat at
+similar enough lightness to the `--ink-soft` eyebrow text to make "Cycle
+day N" unreadable, caught via a live screenshot before it shipped. The
+cycle flower's bud stays a plain fill; the floret texture lives only on
+the Safety bloom, where there's no text to fight with.
+**Files:** `index.html` (new `discFlorets()` helper, `buildBloomSVG()`
+center; `buildCycleFlowerSVG()` left unchanged after revert).
