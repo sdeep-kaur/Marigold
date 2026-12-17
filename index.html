@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marigold</title>
 <meta name="description" content="A private cycle tracker and daily safety check-in. Everything stays on your device.">
-<meta name="theme-color" content="#E0680E">
+<meta name="theme-color" content="#B35C19">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,13 +34,16 @@
     font-display:swap;
     src:url("fonts/fraunces-variable.woff2") format("woff2-variations"), url("fonts/fraunces-variable.woff2") format("woff2");
   }
-  /* Design tokens: a real marigold palette — the flower's own tones, vivid
-     orange and golden yellow against warm neutral paper, Manrope for every
-     functional word and Fraunces for the handful of display moments. Layout
-     idea: Today's hero is a flower, same petal language as the Safety tab's
-     bloom, just reading your cycle instead of your check-ins — one flower,
-     used two ways, instead of a flower on one screen and a generic progress
-     ring on the other. */
+  /* Design tokens: a real marigold palette, softened toward the calmer end of
+     the flower's own range on purpose — this app is used by people who may be
+     mid-period or in distress (the safety check-in exists for exactly that),
+     so the accent is a muted, sun-warmed terracotta rather than a vivid,
+     high-saturation orange: still unmistakably marigold, not alarming. Manrope
+     for every functional word, Fraunces for the handful of display moments.
+     Layout idea: Today's hero is a flower, same petal language as the Safety
+     tab's bloom, just reading your cycle instead of your check-ins — one
+     flower, used two ways, instead of a flower on one screen and a generic
+     progress ring on the other. */
   :root{
     --bg: #F7F5F2;
     --surface: #FFFFFF;
@@ -48,10 +51,11 @@
     --ink: #221B13;
     --ink-soft: #6B5F4F;
     --border: #E6DED2;
-    --accent: #E0680E;
-    --accent-soft: #FBE3C7;
-    --accent-mid: #F2A924;
-    --accent-deep: #A6460A;
+    --accent: #B35C19;
+    --accent-soft: #F8E8D6;
+    --accent-mid: #E0A94A;
+    --accent-deep: #7A3E18;
+    --on-accent: #FFFFFF;
     --danger: #B23A2B;
     --on-ink: #FFFFFF;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
@@ -73,10 +77,11 @@
       --ink: #F3ECE2;
       --ink-soft: #AD9F8C;
       --border: #38301F;
-      --accent: #F28B3D;
-      --accent-soft: #3A2A16;
-      --accent-mid: #F2C14E;
-      --accent-deep: #FBD3A8;
+      --accent: #E0A05C;
+      --accent-soft: #3A2A18;
+      --accent-mid: #E8C07A;
+      --accent-deep: #F3D8B8;
+      --on-accent: #1A150F;
       --danger: #E2897C;
       --on-ink: #1A150F;
       color-scheme: dark;
@@ -89,10 +94,11 @@
     --ink: #F3ECE2;
     --ink-soft: #AD9F8C;
     --border: #38301F;
-    --accent: #F28B3D;
-    --accent-soft: #3A2A16;
-    --accent-mid: #F2C14E;
-    --accent-deep: #FBD3A8;
+    --accent: #E0A05C;
+    --accent-soft: #3A2A18;
+    --accent-mid: #E8C07A;
+    --accent-deep: #F3D8B8;
+    --on-accent: #1A150F;
     --danger: #E2897C;
     --on-ink: #1A150F;
     color-scheme: dark;
@@ -255,7 +261,7 @@
   /* Buttons */
   button.primary{
     background:var(--accent);
-    color:#fff;
+    color:var(--on-accent);
     border:none;
     border-radius:12px;
     padding:14px 18px;
@@ -291,7 +297,7 @@
     cursor:pointer; transition:background .15s ease, color .15s ease, transform .22s var(--ease-spring);
   }
   .seg-btn:first-child{ border-left:none; }
-  .seg-btn[aria-pressed="true"]{ background:var(--accent); color:#fff; }
+  .seg-btn[aria-pressed="true"]{ background:var(--accent); color:var(--on-accent); }
   .seg-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
   .seg-btn:active{ transform:scale(0.96); transition:transform .08s var(--ease-out); }
 
@@ -703,7 +709,7 @@
       document.documentElement.removeAttribute("data-theme");
     }
     var resolvedDark = pref === "dark" || (pref !== "light" && darkQuery && darkQuery.matches);
-    if(themeMeta) themeMeta.setAttribute("content", resolvedDark ? "#1A150F" : "#E0680E");
+    if(themeMeta) themeMeta.setAttribute("content", resolvedDark ? "#1A150F" : "#B35C19");
     document.querySelectorAll("#themeSeg .seg-btn").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-theme-choice") === pref ? "true" : "false");
     });

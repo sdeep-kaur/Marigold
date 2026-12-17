@@ -275,3 +275,36 @@ in light and dark theme and at zero check-ins (still reads as a full
 flower, just pale).
 **Files:** `index.html` (CSS: `path` selectors replacing `ellipse`; JS:
 new `petalPath()`, both flower builders).
+
+### 22. Softened the whole accent palette toward a calmer, muted terracotta
+Direct user feedback: this app is used by people who may be mid-period or
+in distress (the safety check-in exists for exactly that), so a
+high-saturation, vivid orange (the original `--accent` was 88% saturation)
+is the wrong register — it should read as warm and settled, not loud.
+Darkened and desaturated the whole accent family toward a muted,
+sun-warmed terracotta while staying in the same real-marigold hue range
+(verified against Benjamin Moore "Soft Marigold" #F0BA77 and "Easy
+Marigold" #F7B49A as references for what a soft, muted marigold tone
+actually looks like): `--accent` #E0680E → #B35C19 (light) /
+#F28B3D → #E0A05C (dark), `--accent-mid` #F2A924 → #E0A94A (light) /
+#F2C14E → #E8C07A (dark), `--accent-deep` #A6460A → #7A3E18 (light) /
+#FBD3A8 → #F3D8B8 (dark), `--accent-soft` nudged slightly paler in both
+themes. Applied the same new accent to `manifest.json`'s `theme_color`,
+the static `<meta name="theme-color">`, the JS theme-color switch, and
+(via the existing exact-color pixel remap technique) all three PWA icon
+files, so every surface matches.
+
+This also caught and fixed a real, pre-existing WCAG contrast failure:
+`button.primary` and the active segmented-control button hard-coded
+white text on `var(--accent)`, which computed to only 3.41:1 in light
+theme and 2.46:1 in dark theme — both fail AA's 4.5:1 for normal text,
+and the dark-theme case was nearly unreadable. Added a themed
+`--on-accent` token (white in light theme, near-black in dark theme,
+mirroring the existing `--on-ink` pattern) and switched both rules to use
+it instead of a hard-coded color. New contrast, computed with the same
+relative-luminance formula used for the earlier `--ink-soft` fix:
+light `--on-accent` on `--accent` = 4.71:1, dark `--on-accent` on
+`--accent` = 8.08:1 — both comfortably clear AA.
+**Files:** `index.html` (all 3 token blocks, new `--on-accent`, 2 CSS
+rules, 1 inline `<meta>`, 1 JS line), `manifest.json`, all 3
+`icons/*.png` (pixel remap, shape/geometry unchanged).
