@@ -226,7 +226,12 @@
     overflow-y:auto;
     padding:4px 20px 20px;
     scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
   }
+  main::-webkit-scrollbar{ width:8px; }
+  main::-webkit-scrollbar-track{ background:transparent; }
+  main::-webkit-scrollbar-thumb{ background:var(--border); border-radius:999px; }
+  main::-webkit-scrollbar-thumb:hover{ background:var(--ink-soft); }
   .panel{display:none; flex-direction:column; gap:6px;}
   .panel.active{display:flex;}
 
@@ -466,7 +471,78 @@
     background:var(--accent-mid);
   }
   .dd.blood .dd-list [role="option"][aria-selected="true"]::before{ background:var(--blood-mid); }
+
+  /* Date picker: a real month-grid calendar in the app's own petal/color
+     language, replacing the native <input type="date">'s OS-drawn popup --
+     the biggest remaining stock-platform control before this. Shares the
+     .dd/.dd-btn chrome and open/focus states with the Flow/Mood dropdowns
+     so every custom control in the app reads as one family. */
+  .dp-icon{
+    width:14px; height:14px; flex-shrink:0; background:var(--ink-soft);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition:background .15s ease;
+  }
+  .dp.open .dp-icon{ background:var(--accent); }
+  .dp.blood.open .dp-icon{ background:var(--blood); }
+  .dp-panel{
+    position:absolute; left:0; top:calc(100% + 6px); z-index:30; width:272px; max-width:calc(100vw - 72px);
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    box-shadow:0 14px 30px rgba(0,0,0,.16); padding:14px;
+    animation:ddOpen .18s var(--ease-spring) backwards;
+  }
+  .dp-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .dp-month{ font-weight:700; font-size:0.9rem; }
+  .dp-nav{
+    width:28px; height:28px; flex-shrink:0; border-radius:50%;
+    border:1px solid var(--border); background:var(--surface-sunken); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .12s ease, transform .22s var(--ease-spring);
+  }
+  .dp-nav:hover{ border-color:var(--ink-soft); }
+  .dp-nav:active{ transform:scale(0.9); transition:transform .09s var(--ease-out); }
+  .dp-chev{ width:7px; height:7px; border-right:1.6px solid var(--ink-soft); border-bottom:1.6px solid var(--ink-soft); }
+  .dp-chev.prev{ transform:rotate(135deg); margin-left:3px; }
+  .dp-chev.next{ transform:rotate(-45deg); margin-right:3px; }
+  .dp-weekdays{
+    display:grid; grid-template-columns:repeat(7, 1fr); text-align:center;
+    font-size:0.66rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .dp-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+  .dp-day{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    border-radius:50% 0 50% 50%; font-size:0.84rem; font-family:var(--font);
+    cursor:pointer; border:1px solid transparent; background:none; color:var(--ink);
+    transition:background .12s ease;
+  }
+  .dp-day.outside{ color:var(--ink-soft); opacity:0.45; }
+  .dp-day:hover{ background:var(--surface-sunken); }
+  .dp-day.today{ border-color:var(--ink-soft); font-weight:700; }
+  .dp-day.selected{ background:var(--accent); color:var(--on-accent); font-weight:700; }
+  .dp.blood .dp-day.selected{ background:var(--blood); color:var(--on-ink); }
   textarea{ resize:vertical; min-height:64px; }
+  /* The native resize grip (diagonal stock-gray lines) is only stylable in
+     WebKit/Blink; blending it into the field instead of leaving it a flat
+     system gray keeps it from reading as a leftover default. */
+  textarea::-webkit-resizer{ background-color:transparent; background-image:none; }
+
+  /* Number steppers (Settings: typical cycle/period length): the native
+     up/down spin arrows are a classic stock-OS control. Hidden in favor of
+     explicit +/- buttons in the app's own petal-cornered button language. */
+  .stepper{ display:flex; align-items:center; gap:8px; }
+  .stepper input[type=number]{ flex:1; min-width:0; text-align:center; -moz-appearance:textfield; }
+  .stepper input[type=number]::-webkit-inner-spin-button,
+  .stepper input[type=number]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+  .step-btn{
+    width:40px; height:40px; flex-shrink:0; border-radius:50% 0 50% 50%;
+    border:1px solid var(--border); background:var(--surface-sunken); color:var(--ink);
+    font-size:1.15rem; font-weight:700; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .12s ease, transform .22s var(--ease-spring);
+  }
+  .step-btn:hover{ border-color:var(--ink-soft); }
+  .step-btn:active{ transform:scale(0.9); transition:transform .09s var(--ease-out); }
+  .step-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
   .chip-grid{ display:flex; flex-wrap:wrap; gap:8px; }
   .chip{
     display:inline-flex; align-items:center; gap:7px;
@@ -797,9 +873,24 @@
       <div class="card">
         <h2>Log a period start</h2>
         <p class="muted">Tap this the day your period starts. Marigold uses your history to predict the next one.</p>
-        <label class="field" for="quickLogDate">Start date
-          <input type="date" id="quickLogDate" name="periodStartDate" autocomplete="off">
-        </label>
+        <div class="field">
+          <span id="dpQuickLbl">Start date</span>
+          <div class="dd dp blood" id="dpQuick">
+            <button type="button" class="dd-btn dp-btn" id="dpQuickBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="dpQuickLbl dpQuickBtn">
+              <span class="dd-label">Choose a date</span>
+              <span class="dp-icon" aria-hidden="true"></span>
+            </button>
+            <div class="dp-panel" id="dpQuickPanel" hidden>
+              <div class="dp-head">
+                <button type="button" class="dp-nav" data-dir="-1" aria-label="Previous month"><span class="dp-chev prev"></span></button>
+                <span class="dp-month"></span>
+                <button type="button" class="dp-nav" data-dir="1" aria-label="Next month"><span class="dp-chev next"></span></button>
+              </div>
+              <div class="dp-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div class="dp-grid" role="grid" aria-label="Day"></div>
+            </div>
+          </div>
+        </div>
         <button type="button" class="primary blood" id="quickLogBtn">Log this period</button>
       </div>
     </section>
@@ -808,9 +899,24 @@
     <section class="panel" id="panel-log">
       <div class="card">
         <h2>How are you feeling today?</h2>
-        <label class="field" for="symDate">Date
-          <input type="date" id="symDate" name="symptomDate" autocomplete="off">
-        </label>
+        <div class="field">
+          <span id="dpSymLbl">Date</span>
+          <div class="dd dp" id="dpSym">
+            <button type="button" class="dd-btn dp-btn" id="dpSymBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="dpSymLbl dpSymBtn">
+              <span class="dd-label">Choose a date</span>
+              <span class="dp-icon" aria-hidden="true"></span>
+            </button>
+            <div class="dp-panel" id="dpSymPanel" hidden>
+              <div class="dp-head">
+                <button type="button" class="dp-nav" data-dir="-1" aria-label="Previous month"><span class="dp-chev prev"></span></button>
+                <span class="dp-month"></span>
+                <button type="button" class="dp-nav" data-dir="1" aria-label="Next month"><span class="dp-chev next"></span></button>
+              </div>
+              <div class="dp-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div class="dp-grid" role="grid" aria-label="Day"></div>
+            </div>
+          </div>
+        </div>
         <label class="field">Symptoms
           <div class="chip-grid" id="symptomChips"></div>
         </label>
@@ -926,10 +1032,18 @@
         <h2>Your defaults</h2>
         <p class="muted">Used until Marigold has enough logged cycles to calculate your own averages.</p>
         <label class="field" for="setCycleLen">Typical cycle length (days)
-          <input type="number" id="setCycleLen" name="defaultCycleLength" autocomplete="off" inputmode="numeric" min="15" max="60">
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="setCycleLen" data-step="-1" aria-label="Decrease">−</button>
+            <input type="number" id="setCycleLen" name="defaultCycleLength" autocomplete="off" inputmode="numeric" min="15" max="60">
+            <button type="button" class="step-btn" data-target="setCycleLen" data-step="1" aria-label="Increase">+</button>
+          </div>
         </label>
         <label class="field" for="setPeriodLen">Typical period length (days)
-          <input type="number" id="setPeriodLen" name="defaultPeriodLength" autocomplete="off" inputmode="numeric" min="1" max="14">
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="setPeriodLen" data-step="-1" aria-label="Decrease">−</button>
+            <input type="number" id="setPeriodLen" name="defaultPeriodLength" autocomplete="off" inputmode="numeric" min="1" max="14">
+            <button type="button" class="step-btn" data-target="setPeriodLen" data-step="1" aria-label="Increase">+</button>
+          </div>
         </label>
         <button type="button" class="secondary" id="saveSettingsBtn">Save defaults</button>
       </div>
@@ -1097,6 +1211,176 @@
   function fmtDate(s){
     var d = parseISO(s);
     return d.toLocaleDateString(undefined, { month:"short", day:"numeric", year: (d.getFullYear()!==new Date().getFullYear()? "numeric": undefined) });
+  }
+
+  /* ---------------- custom dropdown (Flow, Mood) + date picker ---------------- */
+  // A plain <select>'s open panel, and a native <input type="date">'s calendar
+  // popup, are both drawn by the platform, not this page -- on some systems
+  // that's a dense, flat system menu/calendar that looks like it belongs to a
+  // different app. These build a real listbox and a real month-grid calendar
+  // instead (role="listbox"/"option" and a <button>+grid-of-buttons date
+  // picker, both with arrow/Home/End/Enter/Escape keys) out of elements this
+  // page already owns and styles, so neither ever breaks from the
+  // flower/petal language everywhere else. Both return a tiny object with a
+  // plain `.value` getter/setter and `.onChange(fn)`, so the rest of the app
+  // can treat them exactly like the native control each replaces. Only one
+  // of either kind stays open at a time (shared `closeOpenDropdown`).
+  var closeOpenDropdown = null;
+  function makeDropdown(rootId){
+    var root = document.getElementById(rootId);
+    var btn = root.querySelector(".dd-btn");
+    var label = root.querySelector(".dd-label");
+    var list = root.querySelector(".dd-list");
+    var options = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
+    var value = "", changeHandlers = [];
+
+    options.forEach(function(o, i){ o.id = rootId + "_opt" + i; });
+
+    function render(){
+      var opt = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
+      label.textContent = opt ? opt.textContent : "";
+      options.forEach(function(o){ o.setAttribute("aria-selected", o === opt ? "true" : "false"); });
+    }
+    function setValue(v, fire){
+      value = v;
+      render();
+      if(fire) changeHandlers.forEach(function(fn){ fn(value); });
+    }
+    function focusedOption(){ return options.filter(function(o){ return o.classList.contains("focus"); })[0] || options[0]; }
+    function moveFocus(o){
+      options.forEach(function(x){ x.classList.remove("focus"); });
+      o.classList.add("focus");
+      list.setAttribute("aria-activedescendant", o.id);
+      o.scrollIntoView({ block: "nearest" });
+    }
+    function isOpen(){ return !list.hidden; }
+    function open(){
+      if(closeOpenDropdown && closeOpenDropdown !== close) closeOpenDropdown();
+      list.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      root.classList.add("open");
+      var current = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
+      moveFocus(current);
+      list.focus();
+      closeOpenDropdown = close;
+    }
+    function close(){
+      list.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      root.classList.remove("open");
+      if(closeOpenDropdown === close) closeOpenDropdown = null;
+    }
+
+    btn.addEventListener("click", function(){ isOpen() ? close() : open(); });
+    options.forEach(function(o){
+      o.addEventListener("click", function(){ setValue(o.dataset.value, true); close(); btn.focus(); });
+      o.addEventListener("mouseenter", function(){ moveFocus(o); });
+    });
+    list.addEventListener("keydown", function(e){
+      var cur = focusedOption(), idx = options.indexOf(cur);
+      if(e.key === "ArrowDown"){ e.preventDefault(); moveFocus(options[Math.min(options.length-1, idx+1)]); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); moveFocus(options[Math.max(0, idx-1)]); }
+      else if(e.key === "Home"){ e.preventDefault(); moveFocus(options[0]); }
+      else if(e.key === "End"){ e.preventDefault(); moveFocus(options[options.length-1]); }
+      else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); setValue(cur.dataset.value, true); close(); btn.focus(); }
+      else if(e.key === "Escape"){ e.preventDefault(); close(); btn.focus(); }
+      else if(e.key === "Tab"){ close(); }
+    });
+    document.addEventListener("click", function(e){
+      if(isOpen() && !root.contains(e.target)) close();
+    });
+
+    render();
+    var api = {};
+    Object.defineProperty(api, "value", { get: function(){ return value; }, set: function(v){ setValue(v, false); } });
+    api.onChange = function(fn){ changeHandlers.push(fn); };
+    return api;
+  }
+
+  function makeDatePicker(rootId){
+    var root = document.getElementById(rootId);
+    var btn = root.querySelector(".dp-btn");
+    var label = root.querySelector(".dd-label");
+    var panel = root.querySelector(".dp-panel");
+    var monthLbl = root.querySelector(".dp-month");
+    var grid = root.querySelector(".dp-grid");
+    var prevBtn = root.querySelector('[data-dir="-1"]');
+    var nextBtn = root.querySelector('[data-dir="1"]');
+    var value = "", viewYear, viewMonth, changeHandlers = [];
+
+    function pad2n(n){ return n < 10 ? "0" + n : "" + n; }
+    function isoOf(y, m, d){ return y + "-" + pad2n(m + 1) + "-" + pad2n(d); }
+    function fmtLabel(iso){
+      if(!iso) return "Choose a date";
+      return parseISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+    function render(){ label.textContent = fmtLabel(value); }
+    function setValue(v, fire){
+      value = v;
+      render();
+      if(fire) changeHandlers.forEach(function(fn){ fn(value); });
+    }
+    function buildGrid(){
+      monthLbl.textContent = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      grid.innerHTML = "";
+      var firstDow = new Date(viewYear, viewMonth, 1).getDay();
+      var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      var daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
+      var todayIso = todayISO();
+      var cells = [], i, d, pm, py, nm, ny;
+      for(i = 0; i < firstDow; i++){
+        d = daysInPrev - firstDow + 1 + i;
+        pm = viewMonth - 1; py = viewYear;
+        if(pm < 0){ pm = 11; py--; }
+        cells.push({ iso: isoOf(py, pm, d), day: d, outside: true });
+      }
+      for(d = 1; d <= daysInMonth; d++) cells.push({ iso: isoOf(viewYear, viewMonth, d), day: d, outside: false });
+      var remaining = (7 - (cells.length % 7)) % 7;
+      for(i = 1; i <= remaining; i++){
+        nm = viewMonth + 1; ny = viewYear;
+        if(nm > 11){ nm = 0; ny++; }
+        cells.push({ iso: isoOf(ny, nm, i), day: i, outside: true });
+      }
+      cells.forEach(function(c){
+        var cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "dp-day" + (c.outside ? " outside" : "") + (c.iso === todayIso ? " today" : "") + (c.iso === value ? " selected" : "");
+        cell.textContent = c.day;
+        cell.setAttribute("role", "gridcell");
+        cell.dataset.iso = c.iso;
+        cell.addEventListener("click", function(){ setValue(c.iso, true); close(); btn.focus(); });
+        grid.appendChild(cell);
+      });
+    }
+    function isOpen(){ return !panel.hidden; }
+    function open(){
+      if(closeOpenDropdown && closeOpenDropdown !== close) closeOpenDropdown();
+      var base = value ? parseISO(value) : new Date();
+      viewYear = base.getFullYear(); viewMonth = base.getMonth();
+      buildGrid();
+      panel.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      root.classList.add("open");
+      closeOpenDropdown = close;
+    }
+    function close(){
+      panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      root.classList.remove("open");
+      if(closeOpenDropdown === close) closeOpenDropdown = null;
+    }
+
+    btn.addEventListener("click", function(){ isOpen() ? close() : open(); });
+    prevBtn.addEventListener("click", function(){ viewMonth--; if(viewMonth < 0){ viewMonth = 11; viewYear--; } buildGrid(); });
+    nextBtn.addEventListener("click", function(){ viewMonth++; if(viewMonth > 11){ viewMonth = 0; viewYear++; } buildGrid(); });
+    panel.addEventListener("keydown", function(e){ if(e.key === "Escape"){ close(); btn.focus(); } });
+    document.addEventListener("click", function(e){ if(isOpen() && !root.contains(e.target)) close(); });
+
+    render();
+    var api = {};
+    Object.defineProperty(api, "value", { get: function(){ return value; }, set: function(v){ setValue(v, false); } });
+    api.onChange = function(fn){ changeHandlers.push(fn); };
+    return api;
   }
 
   /* ---------------- tabs ---------------- */
@@ -1409,11 +1693,11 @@
     }
   });
 
-  var quickLogDate = document.getElementById("quickLogDate");
+  var quickLogDate = makeDatePicker("dpQuick");
   var quickLogBtn = document.getElementById("quickLogBtn");
   quickLogDate.value = todayISO();
   function updateQuickLogBtn(){ quickLogBtn.disabled = !quickLogDate.value; }
-  quickLogDate.addEventListener("input", updateQuickLogBtn);
+  quickLogDate.onChange(updateQuickLogBtn);
   updateQuickLogBtn();
   quickLogBtn.addEventListener("click", function(){
     var v = quickLogDate.value;
@@ -1423,87 +1707,6 @@
     renderAll();
     announce("Period start logged.");
   });
-
-  /* ---------------- custom dropdown (Flow, Mood) ---------------- */
-  // A plain <select>'s open panel is drawn by the platform, not this page --
-  // on some systems that's a dense, flat list that looks like it belongs to
-  // a different app. This builds a real listbox (role="listbox"/"option",
-  // arrow/Home/End/Enter/Escape keys, aria-activedescendant) out of a button
-  // and a <ul> this page already owns and styles, so it never breaks from
-  // the flower/petal language everywhere else. Returns a tiny object with a
-  // plain `.value` getter/setter and `.onChange(fn)`, so the rest of the app
-  // can treat it exactly like the native <select> it replaces.
-  var closeOpenDropdown = null;
-  function makeDropdown(rootId){
-    var root = document.getElementById(rootId);
-    var btn = root.querySelector(".dd-btn");
-    var label = root.querySelector(".dd-label");
-    var list = root.querySelector(".dd-list");
-    var options = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
-    var value = "", changeHandlers = [];
-
-    options.forEach(function(o, i){ o.id = rootId + "_opt" + i; });
-
-    function render(){
-      var opt = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
-      label.textContent = opt ? opt.textContent : "";
-      options.forEach(function(o){ o.setAttribute("aria-selected", o === opt ? "true" : "false"); });
-    }
-    function setValue(v, fire){
-      value = v;
-      render();
-      if(fire) changeHandlers.forEach(function(fn){ fn(value); });
-    }
-    function focusedOption(){ return options.filter(function(o){ return o.classList.contains("focus"); })[0] || options[0]; }
-    function moveFocus(o){
-      options.forEach(function(x){ x.classList.remove("focus"); });
-      o.classList.add("focus");
-      list.setAttribute("aria-activedescendant", o.id);
-      o.scrollIntoView({ block: "nearest" });
-    }
-    function isOpen(){ return !list.hidden; }
-    function open(){
-      if(closeOpenDropdown && closeOpenDropdown !== close) closeOpenDropdown();
-      list.hidden = false;
-      btn.setAttribute("aria-expanded", "true");
-      root.classList.add("open");
-      var current = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
-      moveFocus(current);
-      list.focus();
-      closeOpenDropdown = close;
-    }
-    function close(){
-      list.hidden = true;
-      btn.setAttribute("aria-expanded", "false");
-      root.classList.remove("open");
-      if(closeOpenDropdown === close) closeOpenDropdown = null;
-    }
-
-    btn.addEventListener("click", function(){ isOpen() ? close() : open(); });
-    options.forEach(function(o){
-      o.addEventListener("click", function(){ setValue(o.dataset.value, true); close(); btn.focus(); });
-      o.addEventListener("mouseenter", function(){ moveFocus(o); });
-    });
-    list.addEventListener("keydown", function(e){
-      var cur = focusedOption(), idx = options.indexOf(cur);
-      if(e.key === "ArrowDown"){ e.preventDefault(); moveFocus(options[Math.min(options.length-1, idx+1)]); }
-      else if(e.key === "ArrowUp"){ e.preventDefault(); moveFocus(options[Math.max(0, idx-1)]); }
-      else if(e.key === "Home"){ e.preventDefault(); moveFocus(options[0]); }
-      else if(e.key === "End"){ e.preventDefault(); moveFocus(options[options.length-1]); }
-      else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); setValue(cur.dataset.value, true); close(); btn.focus(); }
-      else if(e.key === "Escape"){ e.preventDefault(); close(); btn.focus(); }
-      else if(e.key === "Tab"){ close(); }
-    });
-    document.addEventListener("click", function(e){
-      if(isOpen() && !root.contains(e.target)) close();
-    });
-
-    render();
-    var api = {};
-    Object.defineProperty(api, "value", { get: function(){ return value; }, set: function(v){ setValue(v, false); } });
-    api.onChange = function(fn){ changeHandlers.push(fn); };
-    return api;
-  }
 
   /* ---------------- render: log ---------------- */
   var chipsWrap = document.getElementById("symptomChips");
@@ -1526,10 +1729,11 @@
   symNote.addEventListener("input", updateSaveLogBtn);
   updateSaveLogBtn();
 
-  document.getElementById("symDate").value = todayISO();
+  var symDate = makeDatePicker("dpSym");
+  symDate.value = todayISO();
 
   saveLogBtn.addEventListener("click", function(){
-    var date = document.getElementById("symDate").value || todayISO();
+    var date = symDate.value || todayISO();
     var symptoms = Array.prototype.slice.call(chipsWrap.querySelectorAll("input:checked")).map(function(i){ return i.value; });
     var flow = symFlow.value;
     var mood = symMood.value;
@@ -1775,6 +1979,20 @@
   /* ---------------- settings ---------------- */
   document.getElementById("setCycleLen").value = settings.cycleLength || 28;
   document.getElementById("setPeriodLen").value = settings.periodLength || 5;
+  // Explicit +/- buttons replace the native number spinner (another classic
+  // stock-OS control) with the app's own petal-cornered button language.
+  document.querySelectorAll(".step-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      var input = document.getElementById(b.dataset.target);
+      var step = parseInt(b.dataset.step, 10);
+      var min = input.min !== "" ? parseInt(input.min, 10) : -Infinity;
+      var max = input.max !== "" ? parseInt(input.max, 10) : Infinity;
+      var cur = parseInt(input.value, 10);
+      if(isNaN(cur)) cur = min;
+      input.value = Math.min(max, Math.max(min, cur + step));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
   document.getElementById("saveSettingsBtn").addEventListener("click", function(){
     var cl = parseInt(document.getElementById("setCycleLen").value, 10);
     var pl = parseInt(document.getElementById("setPeriodLen").value, 10);
