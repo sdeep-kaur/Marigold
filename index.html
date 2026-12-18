@@ -66,6 +66,17 @@
     --on-accent: #2B1200;
     --sage: #8CA66E;
     --sage-deep: #5C7A42;
+    /* A distinct blood-red family, reserved for things that represent period
+       data specifically (the symptom chip's checked mark, the cycle flower's
+       period petals, its legend swatch, the period-length stat, the "log
+       this period" button) -- kept apart from --accent/--accent-deep (the
+       general marigold orange used for check-ins, buttons, and chrome) so
+       the two stay two different signals instead of one color doing both
+       jobs. */
+    --blood-soft: #F6D7D2;
+    --blood-mid: #E3584A;
+    --blood: #C21E2A;
+    --blood-deep: #7A0F16;
     --danger: #B23A2B;
     --on-ink: #FFFFFF;
     --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
@@ -94,6 +105,10 @@
       --on-accent: #1A150F;
       --sage: #9CBD7F;
       --sage-deep: #CADBB3;
+      --blood-soft: #3A1816;
+      --blood-mid: #E8776B;
+      --blood: #E2554A;
+      --blood-deep: #F7C2BC;
       --danger: #E2897C;
       --on-ink: #1A150F;
       color-scheme: dark;
@@ -113,6 +128,10 @@
     --on-accent: #1A150F;
     --sage: #9CBD7F;
     --sage-deep: #CADBB3;
+    --blood-soft: #3A1816;
+    --blood-mid: #E8776B;
+    --blood: #E2554A;
+    --blood-deep: #F7C2BC;
     --danger: #E2897C;
     --on-ink: #1A150F;
     color-scheme: dark;
@@ -331,6 +350,12 @@
     content:""; width:6px; height:6px; flex-shrink:0;
     border-radius:50% 0 50% 50%; background:var(--accent-mid);
   }
+  /* The period-length stat is the one tile that's specifically about period
+     data, so it gets the blood-red family instead of the shared orange --
+     same shape and rhythm as the other two stats, just its own color, so the
+     row isn't one flat repeated tint. */
+  .stat.blood{ background:var(--blood-soft); }
+  .stat.blood .l::before{ background:var(--blood-mid); }
 
   /* Buttons */
   button.primary{
@@ -348,6 +373,11 @@
   button.primary:active{ transform:scale(0.97); transition:transform .09s var(--ease-out); }
   button.primary.sage{ background:var(--ink); color:var(--on-ink); }
   button.primary.sage:hover{ background:var(--accent-deep); color:var(--on-ink); }
+  /* The one action that's specifically "log a period" gets the same
+     blood-red as the rest of the period data, instead of the general
+     marigold-orange every other primary button uses. */
+  button.primary.blood{ background:var(--blood); color:var(--on-ink); }
+  button.primary.blood:hover{ background:var(--blood-deep); color:var(--on-ink); }
   button.secondary{
     background:var(--surface-sunken);
     color:var(--ink);
@@ -411,9 +441,11 @@
     overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
   }
   /* A petal silhouette, not a plain checkbox square -- the one place this
-     app's smallest interactive control still carries the flower motif. It
-     only lights up gold (the rare hero accent) once checked; at rest it's
-     just an outline, same neutral family as every other unchecked control. */
+     app's smallest interactive control still carries the flower motif. At
+     rest it's just an outline, same neutral family as every other unchecked
+     control; checked, it stays the same drop/petal shape (no reset to a flat
+     square) and simply fills solid blood-red, reading as a drop of period
+     data rather than a generic checkmark. */
   .chip::before{
     content:""; width:14px; height:14px; flex-shrink:0;
     border:1.5px solid var(--border); background:var(--surface);
@@ -422,13 +454,12 @@
   }
   /* Checked state reads unambiguously at a glance: a solid ink-filled pill,
      not a pale tinted one -- the previous pale-on-pale version was too close
-     in value to the unchecked state to read clearly in a hurry. */
+     in value to the unchecked state to read clearly in a hurry. The chip's
+     own fill/weight change is what signals "checked"; the drop itself stays
+     pure color, no icon on top of it. */
   .chip.checked{ background:var(--ink); border-color:var(--ink); color:var(--on-ink); font-weight:700; }
   .chip.checked::before{
-    background:var(--accent); border-color:var(--accent);
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B1D0E' stroke-width='3.4'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E");
-    background-size:9px; background-repeat:no-repeat; background-position:center;
-    transform:rotate(0deg);
+    background:var(--blood); border-color:var(--blood);
   }
 
   /* List rows: flush, divided by a hairline, not boxed */
@@ -696,7 +727,7 @@
           <span class="ring-big" id="todayHeadline">—</span>
         </div>
         <div class="ring-legend" id="ringLegend" style="display:none;">
-          <span class="k"><span class="sw" style="background:var(--accent);"></span>period</span>
+          <span class="k"><span class="sw" style="background:var(--blood);"></span>period</span>
           <span class="k"><span class="sw" style="background:var(--sage);"></span>fertile window</span>
         </div>
         <p class="muted" id="todaySub">Marigold predicts your next period and fertile window from the dates you log. All of that runs right here on your phone.</p>
@@ -705,7 +736,7 @@
 
       <div class="stat-row">
         <div class="stat"><div class="n" id="statCycleLen">28</div><div class="l">predicted cycle (days)</div></div>
-        <div class="stat"><div class="n" id="statPeriodLen">5</div><div class="l">period length (days)</div></div>
+        <div class="stat blood"><div class="n" id="statPeriodLen">5</div><div class="l">period length (days)</div></div>
         <div class="stat"><div class="n" id="statCount">0</div><div class="l">cycles logged</div></div>
       </div>
 
@@ -721,7 +752,7 @@
         <label class="field" for="quickLogDate">Start date
           <input type="date" id="quickLogDate" name="periodStartDate" autocomplete="off">
         </label>
-        <button type="button" class="primary" id="quickLogBtn">Log this period</button>
+        <button type="button" class="primary blood" id="quickLogBtn">Log this period</button>
       </div>
     </section>
 
@@ -1200,11 +1231,14 @@
       var isToday = hasData && day === dayOfCycle;
       // A real marigold ray floret isn't one flat color: it fades from a
       // deeper tone near the disc to a brighter one at the tip. Period
-      // petals get that base-to-tip orange gradient; plain days stay flat
-      // and pale. Fertile-window petals get a muted sage green instead of a
-      // third shade of orange — grounded in the plant's own foliage, not an
-      // arbitrary new brand color — so period and fertile read as two
-      // actually distinct colors, not two shades of the same one.
+      // petals get that base-to-tip blood-red gradient -- the same red used
+      // for the symptom chip, the legend swatch, and the period stat, so
+      // every period-specific marker in the app reads as one consistent
+      // color, distinct from the general marigold orange everything else
+      // (check-ins, buttons, chrome) uses. Fertile-window petals get a muted
+      // sage green instead of a third shade of the same family — grounded in
+      // the plant's own foliage, not an arbitrary new brand color — so
+      // period and fertile read as two actually distinct colors.
       var fill = isPeriod ? "url(#cfPeriodGrad)" : isFertile ? "url(#cfFertileGrad)" : "var(--accent-soft)";
       var stroke = isToday ? "var(--ink)" : "var(--ink-soft)";
       var sw = isToday ? 2.2 : 1.1;
@@ -1215,7 +1249,7 @@
         '" class="bloomed" style="animation-delay:'+delay+'ms"></path></g>';
     }
     var defs = '<defs>' +
-      '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="0.55" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
+      '<linearGradient id="cfPeriodGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--blood-mid)"/><stop offset="0.55" stop-color="var(--blood)"/><stop offset="1" stop-color="var(--blood-deep)"/></linearGradient>' +
       '<linearGradient id="cfFertileGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--sage)"/><stop offset="1" stop-color="var(--sage-deep)"/></linearGradient>' +
       '<linearGradient id="cfFillA" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>' +
       '<linearGradient id="cfFillB" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
