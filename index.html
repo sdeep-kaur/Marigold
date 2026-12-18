@@ -420,6 +420,33 @@
   input:focus-visible, select:focus-visible, textarea:focus-visible{
     outline:2px solid var(--accent); outline-offset:1px;
   }
+  /* Native <select>s otherwise keep the browser's own plain dropdown arrow,
+     which read as a generic form control dropped onto a page that's
+     illustrated everywhere else. The closed control keeps the same field
+     chrome as every other input, just with its own chevron swapped in --
+     drawn as a mask so it recolors with the theme, and nudging open and
+     into the accent color on focus. The dropdown *panel* itself stays the
+     OS's native listbox: a hand-built one means re-solving keyboard nav,
+     touch, and screen-reader behavior the platform already gets right for
+     free, for a part of the control nobody lingers on. */
+  .select-wrap{ position:relative; display:block; }
+  .select-wrap select{
+    appearance:none; -webkit-appearance:none; -moz-appearance:none;
+    padding-right:36px; cursor:pointer;
+  }
+  .select-wrap::after{
+    content:""; position:absolute; right:14px; top:50%; width:11px; height:11px;
+    pointer-events:none; transform:translateY(-50%);
+    background:var(--ink-soft);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition:transform .2s var(--ease-spring), background .15s ease;
+  }
+  .select-wrap:has(select:focus-visible)::after{ transform:translateY(-50%) rotate(180deg); background:var(--accent); }
+  /* The Flow field is specifically period data, so its arrow picks up the
+     same blood-red the rest of the period markers use on focus, instead of
+     the general accent every other control gets. */
+  .select-wrap.blood:has(select:focus-visible)::after{ background:var(--blood); }
   textarea{ resize:vertical; min-height:64px; }
   .chip-grid{ display:flex; flex-wrap:wrap; gap:8px; }
   .chip{
@@ -769,14 +796,17 @@
           <div class="chip-grid" id="symptomChips"></div>
         </label>
         <label class="field" for="symFlow">Flow
-          <select id="symFlow" name="flow" autocomplete="off">
-            <option value="">None</option>
-            <option value="light">Light</option>
-            <option value="medium">Medium</option>
-            <option value="heavy">Heavy</option>
-          </select>
+          <span class="select-wrap blood">
+            <select id="symFlow" name="flow" autocomplete="off">
+              <option value="">None</option>
+              <option value="light">Light</option>
+              <option value="medium">Medium</option>
+              <option value="heavy">Heavy</option>
+            </select>
+          </span>
         </label>
         <label class="field" for="symMood">Mood
+          <span class="select-wrap">
           <select id="symMood" name="mood" autocomplete="off">
             <option value="">Not noted</option>
             <option value="great">Great</option>
@@ -785,6 +815,7 @@
             <option value="anxious">Anxious</option>
             <option value="irritable">Irritable</option>
           </select>
+          </span>
         </label>
         <label class="field" for="symNote">Notes (optional)
           <textarea id="symNote" name="symptomNote" autocomplete="off" placeholder="Anything else worth remembering…"></textarea>
