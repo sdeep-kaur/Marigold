@@ -406,7 +406,7 @@
   .seg-btn:active{ transform:scale(0.96); transition:transform .08s var(--ease-out); }
 
   /* Forms */
-  label.field{ display:flex; flex-direction:column; gap:6px; font-size:0.85rem; font-weight:600; }
+  label.field, .field{ display:flex; flex-direction:column; gap:6px; font-size:0.85rem; font-weight:600; }
   input[type=date], input[type=number], input[type=text], select, textarea{
     font-family:var(--font);
     border:1px solid var(--border);
@@ -420,33 +420,52 @@
   input:focus-visible, select:focus-visible, textarea:focus-visible{
     outline:2px solid var(--accent); outline-offset:1px;
   }
-  /* Native <select>s otherwise keep the browser's own plain dropdown arrow,
-     which read as a generic form control dropped onto a page that's
-     illustrated everywhere else. The closed control keeps the same field
-     chrome as every other input, just with its own chevron swapped in --
-     drawn as a mask so it recolors with the theme, and nudging open and
-     into the accent color on focus. The dropdown *panel* itself stays the
-     OS's native listbox: a hand-built one means re-solving keyboard nav,
-     touch, and screen-reader behavior the platform already gets right for
-     free, for a part of the control nobody lingers on. */
-  .select-wrap{ position:relative; display:block; }
-  .select-wrap select{
-    appearance:none; -webkit-appearance:none; -moz-appearance:none;
-    padding-right:36px; cursor:pointer;
+  /* Custom dropdowns (Flow, Mood): a plain <select>'s open panel is drawn by
+     the OS, not the page -- on some platforms that's a flat, dense list that
+     looks like a system menu dropped onto an otherwise hand-illustrated app.
+     This is a real listbox (role="listbox"/"option", arrow-key and
+     typeahead-free but Home/End/Enter/Escape navigation, aria-activedescendant),
+     just one this page draws and animates itself, so it never breaks style
+     with everything else here. */
+  .dd{ position:relative; }
+  .dd-btn{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-family:var(--font); border:1px solid var(--border); background:var(--surface-sunken);
+    border-radius:10px; padding:11px 13px; font-size:0.95rem; color:var(--ink); cursor:pointer;
+    transition:border-color .15s ease;
   }
-  .select-wrap::after{
-    content:""; position:absolute; right:14px; top:50%; width:11px; height:11px;
-    pointer-events:none; transform:translateY(-50%);
-    background:var(--ink-soft);
+  .dd-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .dd.open .dd-btn{ border-color:var(--ink-soft); }
+  .dd-arrow{
+    width:11px; height:11px; flex-shrink:0; background:var(--ink-soft);
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
     mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
     transition:transform .2s var(--ease-spring), background .15s ease;
   }
-  .select-wrap:has(select:focus-visible)::after{ transform:translateY(-50%) rotate(180deg); background:var(--accent); }
-  /* The Flow field is specifically period data, so its arrow picks up the
-     same blood-red the rest of the period markers use on focus, instead of
-     the general accent every other control gets. */
-  .select-wrap.blood:has(select:focus-visible)::after{ background:var(--blood); }
+  .dd.open .dd-arrow{ transform:rotate(180deg); background:var(--accent); }
+  /* The Flow field is specifically period data, so its arrow and the
+     selected-option mark pick up the same blood-red the rest of the period
+     markers use, instead of the general accent every other control gets. */
+  .dd.blood.open .dd-arrow{ background:var(--blood); }
+  .dd-list{
+    position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:30;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    box-shadow:0 14px 30px rgba(0,0,0,.16); padding:6px; margin:0; list-style:none;
+    max-height:240px; overflow-y:auto; transform-origin:top center;
+    animation:ddOpen .18s var(--ease-spring) backwards;
+  }
+  @keyframes ddOpen{ from{ opacity:0; transform:scale(0.96) translateY(-4px); } to{ opacity:1; transform:scale(1) translateY(0); } }
+  .dd-list [role="option"]{
+    padding:10px 11px; border-radius:9px; font-size:0.92rem; cursor:pointer;
+    display:flex; align-items:center; gap:8px; transition:background .12s ease;
+  }
+  .dd-list [role="option"].focus{ background:var(--surface-sunken); }
+  .dd-list [role="option"][aria-selected="true"]{ font-weight:700; }
+  .dd-list [role="option"][aria-selected="true"]::before{
+    content:""; width:7px; height:7px; border-radius:50% 0 50% 50%; flex-shrink:0;
+    background:var(--accent-mid);
+  }
+  .dd.blood .dd-list [role="option"][aria-selected="true"]::before{ background:var(--blood-mid); }
   textarea{ resize:vertical; min-height:64px; }
   .chip-grid{ display:flex; flex-wrap:wrap; gap:8px; }
   .chip{
@@ -795,28 +814,44 @@
         <label class="field">Symptoms
           <div class="chip-grid" id="symptomChips"></div>
         </label>
-        <label class="field" for="symFlow">Flow
-          <span class="select-wrap blood">
-            <select id="symFlow" name="flow" autocomplete="off">
-              <option value="">None</option>
-              <option value="light">Light</option>
-              <option value="medium">Medium</option>
-              <option value="heavy">Heavy</option>
-            </select>
-          </span>
-        </label>
-        <label class="field" for="symMood">Mood
-          <span class="select-wrap">
-          <select id="symMood" name="mood" autocomplete="off">
-            <option value="">Not noted</option>
-            <option value="great">Great</option>
-            <option value="okay">Okay</option>
-            <option value="low">Low</option>
-            <option value="anxious">Anxious</option>
-            <option value="irritable">Irritable</option>
-          </select>
-          </span>
-        </label>
+        <!-- Plain <div>s, not <label>s: a <label> wrapping a <button> makes the
+             browser forward a second synthetic click to that button whenever
+             anything else inside the label is clicked (e.g. an option row) --
+             which reopened the list the instant our own handler closed it.
+             aria-labelledby recreates the same "Flow"/"Mood" accessible name a
+             wrapping label would have given the button. -->
+        <div class="field">
+          <span id="ddFlowLbl">Flow</span>
+          <div class="dd blood" id="ddFlow">
+            <button type="button" class="dd-btn" id="ddFlowBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ddFlowLbl ddFlowBtn">
+              <span class="dd-label">None</span>
+              <span class="dd-arrow" aria-hidden="true"></span>
+            </button>
+            <ul class="dd-list" id="ddFlowList" role="listbox" aria-label="Flow" tabindex="-1" hidden>
+              <li role="option" data-value="">None</li>
+              <li role="option" data-value="light">Light</li>
+              <li role="option" data-value="medium">Medium</li>
+              <li role="option" data-value="heavy">Heavy</li>
+            </ul>
+          </div>
+        </div>
+        <div class="field">
+          <span id="ddMoodLbl">Mood</span>
+          <div class="dd" id="ddMood">
+            <button type="button" class="dd-btn" id="ddMoodBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ddMoodLbl ddMoodBtn">
+              <span class="dd-label">Not noted</span>
+              <span class="dd-arrow" aria-hidden="true"></span>
+            </button>
+            <ul class="dd-list" id="ddMoodList" role="listbox" aria-label="Mood" tabindex="-1" hidden>
+              <li role="option" data-value="">Not noted</li>
+              <li role="option" data-value="great">Great</li>
+              <li role="option" data-value="okay">Okay</li>
+              <li role="option" data-value="low">Low</li>
+              <li role="option" data-value="anxious">Anxious</li>
+              <li role="option" data-value="irritable">Irritable</li>
+            </ul>
+          </div>
+        </div>
         <label class="field" for="symNote">Notes (optional)
           <textarea id="symNote" name="symptomNote" autocomplete="off" placeholder="Anything else worth remembering…"></textarea>
         </label>
@@ -1389,10 +1424,91 @@
     announce("Period start logged.");
   });
 
+  /* ---------------- custom dropdown (Flow, Mood) ---------------- */
+  // A plain <select>'s open panel is drawn by the platform, not this page --
+  // on some systems that's a dense, flat list that looks like it belongs to
+  // a different app. This builds a real listbox (role="listbox"/"option",
+  // arrow/Home/End/Enter/Escape keys, aria-activedescendant) out of a button
+  // and a <ul> this page already owns and styles, so it never breaks from
+  // the flower/petal language everywhere else. Returns a tiny object with a
+  // plain `.value` getter/setter and `.onChange(fn)`, so the rest of the app
+  // can treat it exactly like the native <select> it replaces.
+  var closeOpenDropdown = null;
+  function makeDropdown(rootId){
+    var root = document.getElementById(rootId);
+    var btn = root.querySelector(".dd-btn");
+    var label = root.querySelector(".dd-label");
+    var list = root.querySelector(".dd-list");
+    var options = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
+    var value = "", changeHandlers = [];
+
+    options.forEach(function(o, i){ o.id = rootId + "_opt" + i; });
+
+    function render(){
+      var opt = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
+      label.textContent = opt ? opt.textContent : "";
+      options.forEach(function(o){ o.setAttribute("aria-selected", o === opt ? "true" : "false"); });
+    }
+    function setValue(v, fire){
+      value = v;
+      render();
+      if(fire) changeHandlers.forEach(function(fn){ fn(value); });
+    }
+    function focusedOption(){ return options.filter(function(o){ return o.classList.contains("focus"); })[0] || options[0]; }
+    function moveFocus(o){
+      options.forEach(function(x){ x.classList.remove("focus"); });
+      o.classList.add("focus");
+      list.setAttribute("aria-activedescendant", o.id);
+      o.scrollIntoView({ block: "nearest" });
+    }
+    function isOpen(){ return !list.hidden; }
+    function open(){
+      if(closeOpenDropdown && closeOpenDropdown !== close) closeOpenDropdown();
+      list.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      root.classList.add("open");
+      var current = options.filter(function(o){ return o.dataset.value === value; })[0] || options[0];
+      moveFocus(current);
+      list.focus();
+      closeOpenDropdown = close;
+    }
+    function close(){
+      list.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      root.classList.remove("open");
+      if(closeOpenDropdown === close) closeOpenDropdown = null;
+    }
+
+    btn.addEventListener("click", function(){ isOpen() ? close() : open(); });
+    options.forEach(function(o){
+      o.addEventListener("click", function(){ setValue(o.dataset.value, true); close(); btn.focus(); });
+      o.addEventListener("mouseenter", function(){ moveFocus(o); });
+    });
+    list.addEventListener("keydown", function(e){
+      var cur = focusedOption(), idx = options.indexOf(cur);
+      if(e.key === "ArrowDown"){ e.preventDefault(); moveFocus(options[Math.min(options.length-1, idx+1)]); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); moveFocus(options[Math.max(0, idx-1)]); }
+      else if(e.key === "Home"){ e.preventDefault(); moveFocus(options[0]); }
+      else if(e.key === "End"){ e.preventDefault(); moveFocus(options[options.length-1]); }
+      else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); setValue(cur.dataset.value, true); close(); btn.focus(); }
+      else if(e.key === "Escape"){ e.preventDefault(); close(); btn.focus(); }
+      else if(e.key === "Tab"){ close(); }
+    });
+    document.addEventListener("click", function(e){
+      if(isOpen() && !root.contains(e.target)) close();
+    });
+
+    render();
+    var api = {};
+    Object.defineProperty(api, "value", { get: function(){ return value; }, set: function(v){ setValue(v, false); } });
+    api.onChange = function(fn){ changeHandlers.push(fn); };
+    return api;
+  }
+
   /* ---------------- render: log ---------------- */
   var chipsWrap = document.getElementById("symptomChips");
   var saveLogBtn = document.getElementById("saveLogBtn");
-  var symFlow = document.getElementById("symFlow"), symMood = document.getElementById("symMood"), symNote = document.getElementById("symNote");
+  var symFlow = makeDropdown("ddFlow"), symMood = makeDropdown("ddMood"), symNote = document.getElementById("symNote");
   function updateSaveLogBtn(){
     var hasSymptom = !!chipsWrap.querySelector("input:checked");
     saveLogBtn.disabled = !(hasSymptom || symFlow.value || symMood.value || symNote.value.trim());
@@ -1405,8 +1521,8 @@
     chipsWrap.appendChild(label);
     label.querySelector("input").addEventListener("change", function(){ label.classList.toggle("checked", this.checked); updateSaveLogBtn(); });
   });
-  symFlow.addEventListener("change", updateSaveLogBtn);
-  symMood.addEventListener("change", updateSaveLogBtn);
+  symFlow.onChange(updateSaveLogBtn);
+  symMood.onChange(updateSaveLogBtn);
   symNote.addEventListener("input", updateSaveLogBtn);
   updateSaveLogBtn();
 
