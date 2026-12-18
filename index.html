@@ -279,22 +279,28 @@
   }
   .trend-note b{ color:var(--ink); font-weight:700; }
 
-  .stat-row{
-    display:flex; align-items:stretch; gap:0;
-    border-top:1px solid var(--border);
-    margin-top:2px; padding-top:14px;
-  }
+  /* Three facts as botanical chips, not a bordered KPI row -- that divided,
+     hairline-columned layout is the generic dashboard-stat-tile pattern and
+     would look identical on a fitness or finance app. Each chip gets the
+     same asymmetric petal-leaning corner the checkbox/heading marks use, so
+     the three places this app shows a plain number all feel like one
+     family instead of one being a stock widget. */
+  .stat-row{ display:flex; gap:8px; margin-top:2px; }
   .stat{
     flex:1;
     display:flex;
     flex-direction:column;
-    gap:2px;
-    padding:0 12px;
-    border-left:1px solid var(--border);
+    gap:3px;
+    padding:12px 13px;
+    background:var(--accent-soft);
+    border-radius:16px 16px 16px 5px;
   }
-  .stat:first-child{ border-left:none; padding-left:0; }
-  .stat .n{ font-family:"Fraunces", var(--font); font-weight:600; font-size:1.5rem; font-variant-numeric:tabular-nums; color:var(--ink); }
-  .stat .l{ font-size:0.7rem; color:var(--ink-soft); line-height:1.3; }
+  .stat .n{ font-family:"Fraunces", var(--font); font-weight:600; font-size:1.4rem; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .stat .l{ display:flex; align-items:center; gap:5px; font-size:0.68rem; color:var(--ink-soft); line-height:1.25; }
+  .stat .l::before{
+    content:""; width:6px; height:6px; flex-shrink:0;
+    border-radius:50% 0 50% 50%; background:var(--accent-mid);
+  }
 
   /* Buttons */
   button.primary{
@@ -531,9 +537,60 @@
   }
   .decoy .cloud:focus-visible{ outline:2px solid var(--ink-soft); outline-offset:3px; }
   .decoy .hint{ font-size:0.7rem; color:var(--ink-soft); margin-top:26px; }
+
+  /* One-time intro bloom: shown only on the very first launch ever (a
+     localStorage flag, set the moment it's dismissed), never again -- this
+     app's whole point is to open fast and disappear fast (Quick exit), so
+     an animated splash can never be something that stands between a daily
+     visit and the app. Instantly skippable by tap, key, or just waiting it
+     out; reduced-motion skips it entirely (decided synchronously, before
+     paint, by the inline script right after this element). */
+  .intro-overlay{
+    position:fixed; inset:0; z-index:200;
+    background:var(--bg);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    cursor:pointer;
+    transition:opacity .4s var(--ease-out);
+  }
+  .intro-overlay.show{ display:flex; }
+  .intro-overlay.hide{ opacity:0; pointer-events:none; }
+  .intro-overlay:focus-visible{ outline:none; }
+  .intro-flower{ width:180px; height:180px; }
+  .intro-flower svg{ width:100%; height:100%; overflow:visible; }
+  .intro-flower path{ transform-box:fill-box; transform-origin:center; }
+  .intro-flower path.bloomed{ animation:petalBloom .6s var(--ease-spring) backwards; }
+  .intro-word{
+    font-family:"Fraunces", var(--font); font-size:1.7rem; font-weight:600; color:var(--ink);
+    opacity:0; animation:introIn .5s var(--ease-out) 1.05s forwards;
+  }
+  .intro-hint{
+    font-size:0.72rem; color:var(--ink-soft);
+    opacity:0; animation:introIn .5s var(--ease-out) 1.45s forwards;
+  }
+  @keyframes introIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
 </style>
 </head>
 <body>
+<div class="intro-overlay" id="introOverlay" role="button" aria-label="Continue to Marigold" tabindex="-1">
+  <div class="intro-flower" id="introFlowerSvg"></div>
+  <div class="intro-word" translate="no">Marigold</div>
+  <div class="intro-hint">Tap to continue</div>
+</div>
+<script>
+  // Decide synchronously, before `.app` below gets a chance to paint,
+  // whether to show the intro at all -- avoids a flash of the real app
+  // first on a first-ever launch, and skips it immediately on every launch
+  // after that, or whenever reduced motion is requested.
+  (function(){
+    var el = document.getElementById("introOverlay");
+    try{
+      var seen = localStorage.getItem("marigold_intro_seen");
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(!seen && !reduced){ el.classList.add("show"); return; }
+    }catch(e){}
+    el.style.display = "none";
+  })();
+</script>
 <div class="app">
 
   <header class="top">
@@ -1399,6 +1456,39 @@
   }
 
   renderAll();
+
+  /* ---------------- one-time intro bloom ---------------- */
+  var introOverlay = document.getElementById("introOverlay");
+  if(introOverlay && introOverlay.classList.contains("show")){
+    var petals = "", introPetalCount = 20, introBloomed = 0;
+    for(var ip = 0; ip < introPetalCount; ip++){
+      var introAngle = (ip / introPetalCount) * 360;
+      var introDelay = introBloomed * 35; introBloomed++;
+      petals += '<g transform="rotate('+introAngle+' 90 90)"><path d="'+petalPath(90,90,46,34,11)+
+        '" fill="url(#introGrad)" stroke="var(--ink-soft)" stroke-width="1" class="bloomed" style="animation-delay:'+introDelay+'ms"></path></g>';
+    }
+    document.getElementById("introFlowerSvg").innerHTML =
+      '<svg viewBox="0 0 180 180"><defs><linearGradient id="introGrad" x1="0" y1="1" x2="0" y2="0">' +
+      '<stop offset="0" stop-color="var(--accent-mid)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient></defs>' +
+      petals + '<circle cx="90" cy="90" r="46" fill="var(--surface)"/></svg>';
+
+    var introDismissed = false;
+    function dismissIntro(){
+      if(introDismissed) return;
+      introDismissed = true;
+      introOverlay.classList.add("hide");
+      try{ localStorage.setItem("marigold_intro_seen", "1"); }catch(e){}
+      window.setTimeout(function(){ introOverlay.style.display = "none"; }, 420);
+    }
+    introOverlay.addEventListener("click", dismissIntro);
+    introOverlay.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " " || e.key === "Escape") dismissIntro();
+    });
+    introOverlay.focus();
+    // Tapping through is instant, but nobody should feel stuck waiting to
+    // realize they can -- it dismisses itself once the sequence has played.
+    window.setTimeout(dismissIntro, 2600);
+  }
 })();
 </script>
 </body>

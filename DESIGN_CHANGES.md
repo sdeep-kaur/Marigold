@@ -492,3 +492,44 @@ CSS, new `.card h2::before` petal-bullet rule, `.bar-fill` gradient,
 `.flower` class on the Safety bloom card, theme-color meta sync),
 `manifest.json` (`background_color`, `theme_color`), `icons/*.png`
 (recolored).
+
+### 30. Today's stat row becomes botanical chips, not a KPI dashboard tile
+Continuation of #29: user flagged the three-number stat row ("29 /
+predicted cycle (days)") as generic — a bordered, hairline-divided
+three-column row is the stock dashboard-KPI-tile pattern, identical on a
+fitness or finance app, and doesn't resonate with anything else in this
+app's voice. Replaced the divided row with three independent chips
+(`var(--accent-soft)` fill, asymmetric `16px 16px 16px 5px` corner
+echoing the petal/checkbox shape), each label prefixed with the same
+small petal-bullet glyph `.card h2::before` already uses, so the stat
+row reads as part of the same system instead of a separate stock widget.
+**Files:** `index.html` (`.stat-row`/`.stat`/`.stat .l` CSS).
+
+### 31. One-time intro bloom, shown once ever, never slowing down daily use
+User asked for an intro animation. Flagged a real tension first: this
+app's core safety feature (Quick exit) depends on being fast to open and
+fast to hide — a splash animation that played on every launch would
+directly undercut that. Scoped it accordingly: the intro plays exactly
+once, on the first-ever launch, gated by a `marigold_intro_seen`
+localStorage flag set the moment it's dismissed; every launch after that
+skips straight to the app with zero added cost. It's instantly dismissible
+by tap, Enter/Space/Escape, or just waiting ~2.6s for it to dismiss
+itself, and `prefers-reduced-motion` skips it outright.
+
+Built in plain CSS/SVG, not GSAP: the privacy footer already promises
+"no network request this page can make, even if it tried," which is why
+fonts are self-hosted rather than loaded from a CDN — pulling in GSAP
+would mean either breaking that promise with a CDN script or self-hosting
+a ~70kb library for one splash sequence, when the file already hand-rolls
+comparable choreography (the petal bloom-in stagger, the heartbeat pulse)
+in plain `@keyframes`. The intro reuses that exact mechanism: 20 petals
+built with the existing `petalPath()` helper, bicolor gradient, staggered
+`.bloomed` entrance, then the wordmark and a dismiss hint fade in.
+
+A small inline script sits right after the overlay markup, before `.app`,
+and decides synchronously whether to show it — so a first-ever launch
+never flashes the real app before the intro, and every other launch never
+flashes the intro before the app.
+**Files:** `index.html` (`.intro-overlay` CSS + `@keyframes introIn`,
+`#introOverlay` markup + flash-prevention inline script, intro-bloom
+build/dismiss logic in the main script).
