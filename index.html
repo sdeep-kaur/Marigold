@@ -448,19 +448,25 @@
      data rather than a generic checkmark. */
   .chip::before{
     content:""; width:14px; height:14px; flex-shrink:0;
-    border:1.5px solid var(--border); background:var(--surface);
+    border:1.5px solid var(--border); background-color:var(--surface);
+    background-image:linear-gradient(var(--blood), var(--blood));
+    background-repeat:no-repeat; background-position:bottom; background-size:100% 0%;
     border-radius:50% 0 50% 50%; transform:rotate(-45deg);
-    transition:background .12s ease, border-color .12s ease;
+    transition:background-color .12s ease, border-color .12s ease;
   }
   /* Checked state reads unambiguously at a glance: a solid ink-filled pill,
      not a pale tinted one -- the previous pale-on-pale version was too close
      in value to the unchecked state to read clearly in a hurry. The chip's
      own fill/weight change is what signals "checked"; the drop itself stays
-     pure color, no icon on top of it. */
+     pure color, no icon on top of it -- and rather than snapping straight to
+     full red, it fills from the bottom up, like the drop is actually
+     collecting the color, each time the chip is checked. */
   .chip.checked{ background:var(--ink); border-color:var(--ink); color:var(--on-ink); font-weight:700; }
   .chip.checked::before{
-    background:var(--blood); border-color:var(--blood);
+    border-color:var(--blood);
+    animation:dropFill .4s var(--ease-out) forwards;
   }
+  @keyframes dropFill{ from{ background-size:100% 0%; } to{ background-size:100% 100%; } }
 
   /* List rows: flush, divided by a hairline, not boxed */
   .row-list{ display:flex; flex-direction:column; }
