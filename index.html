@@ -383,6 +383,11 @@
      marigold-orange every other primary button uses. */
   button.primary.blood{ background:var(--blood); color:var(--on-ink); }
   button.primary.blood:hover{ background:var(--blood-deep); color:var(--on-ink); }
+  /* For a destructive confirm (erase data, delete a journal entry) --
+     the --danger token, not blood-red, since blood-red means "period data"
+     everywhere else in this app and a delete action isn't that. */
+  button.primary.danger{ background:var(--danger); color:var(--on-ink); }
+  button.primary.danger:hover{ filter:brightness(0.92); }
   button.secondary{
     background:var(--surface-sunken);
     color:var(--ink);
@@ -520,6 +525,25 @@
   .dp-day.today{ border-color:var(--ink-soft); font-weight:700; }
   .dp-day.selected{ background:var(--accent); color:var(--on-accent); font-weight:700; }
   .dp.blood .dp-day.selected{ background:var(--blood); color:var(--on-ink); }
+
+  /* Custom confirm dialog -- replaces the browser's native confirm(), which
+     can't be styled or themed and is the one thing left that looked like a
+     plain OS/website alert box instead of part of this app. */
+  .confirm-overlay{
+    position:fixed; inset:0; z-index:100; display:none;
+    align-items:center; justify-content:center; padding:24px;
+    background:rgba(0,0,0,.4);
+  }
+  .confirm-overlay.active{ display:flex; }
+  .confirm-box{
+    width:100%; max-width:340px; background:var(--surface); color:var(--ink);
+    border-radius:18px; padding:22px 20px 18px; box-shadow:0 20px 50px rgba(0,0,0,.28);
+    animation:ddOpen .2s var(--ease-spring) backwards;
+  }
+  .confirm-box p{ margin:0 0 18px; font-size:0.94rem; line-height:1.45; }
+  .confirm-actions{ display:flex; gap:10px; justify-content:flex-end; }
+  .confirm-actions button{ padding:10px 16px; font-size:0.88rem; }
+
   textarea{ resize:vertical; min-height:64px; }
   /* The native resize grip (diagonal stock-gray lines) is only stylable in
      WebKit/Blink; blending it into the field instead of leaving it a flat
@@ -835,7 +859,7 @@
         <span class="tagline">kept on your phone, not ours</span>
       </div>
     </div>
-    <button class="exit" id="exitBtn" type="button" title="Instantly hide this app">Quick exit</button>
+    <button class="exit" id="exitBtn" type="button">Quick exit</button>
   </header>
 
   <main>
@@ -1095,6 +1119,16 @@
     </div>
   </div>
 
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmMsg">
+      <p id="confirmMsg"></p>
+      <div class="confirm-actions">
+        <button type="button" class="secondary" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="primary danger" id="confirmOkBtn">Remove</button>
+      </div>
+    </div>
+  </div>
+
   <div id="liveRegion" aria-live="polite" class="visually-hidden"></div>
   <div id="toast" class="toast" aria-hidden="true"></div>
 
@@ -1225,6 +1259,47 @@
   // plain `.value` getter/setter and `.onChange(fn)`, so the rest of the app
   // can treat them exactly like the native control each replaces. Only one
   // of either kind stays open at a time (shared `closeOpenDropdown`).
+  // Replaces window.confirm() for every destructive action in this app (erase
+  // all data, delete a journal entry) with a themed dialog instead of the
+  // browser's own unstyled alert box. Returns a Promise<boolean>, so a call
+  // site reads just like confirm() did: confirmDialog(msg).then(ok => ...).
+  function confirmDialog(message, okLabel){
+    var overlay = document.getElementById("confirmOverlay");
+    var msgEl = document.getElementById("confirmMsg");
+    var okBtn = document.getElementById("confirmOkBtn");
+    var cancelBtn = document.getElementById("confirmCancelBtn");
+    msgEl.textContent = message;
+    okBtn.textContent = okLabel || "Remove";
+    var previousFocus = document.activeElement;
+    overlay.classList.add("active");
+    cancelBtn.focus();
+    return new Promise(function(resolve){
+      function cleanup(result){
+        overlay.classList.remove("active");
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        overlay.removeEventListener("keydown", onKeydown);
+        overlay.removeEventListener("click", onBackdrop);
+        if(previousFocus && previousFocus.focus) previousFocus.focus();
+        resolve(result);
+      }
+      function onOk(){ cleanup(true); }
+      function onCancel(){ cleanup(false); }
+      function onBackdrop(e){ if(e.target === overlay) cleanup(false); }
+      function onKeydown(e){
+        if(e.key === "Escape"){ e.stopPropagation(); cleanup(false); return; }
+        if(e.key === "Tab"){
+          e.preventDefault();
+          (document.activeElement === okBtn ? cancelBtn : okBtn).focus();
+        }
+      }
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      overlay.addEventListener("keydown", onKeydown);
+      overlay.addEventListener("click", onBackdrop);
+    });
+  }
+
   var closeOpenDropdown = null;
   function makeDropdown(rootId){
     var root = document.getElementById(rootId);
@@ -1283,7 +1358,7 @@
       else if(e.key === "Home"){ e.preventDefault(); moveFocus(options[0]); }
       else if(e.key === "End"){ e.preventDefault(); moveFocus(options[options.length-1]); }
       else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); setValue(cur.dataset.value, true); close(); btn.focus(); }
-      else if(e.key === "Escape"){ e.preventDefault(); close(); btn.focus(); }
+      else if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); btn.focus(); }
       else if(e.key === "Tab"){ close(); }
     });
     document.addEventListener("click", function(e){
@@ -1373,7 +1448,10 @@
     btn.addEventListener("click", function(){ isOpen() ? close() : open(); });
     prevBtn.addEventListener("click", function(){ viewMonth--; if(viewMonth < 0){ viewMonth = 11; viewYear--; } buildGrid(); });
     nextBtn.addEventListener("click", function(){ viewMonth++; if(viewMonth > 11){ viewMonth = 0; viewYear++; } buildGrid(); });
-    panel.addEventListener("keydown", function(e){ if(e.key === "Escape"){ close(); btn.focus(); } });
+    // Escape has to be caught on root, not panel: open() never moves focus off
+    // btn and into the grid (arrow-key day navigation isn't implemented here),
+    // so a listener scoped to panel would never see the keypress at all.
+    root.addEventListener("keydown", function(e){ if(e.key === "Escape" && isOpen()){ e.stopPropagation(); close(); btn.focus(); } });
     document.addEventListener("click", function(e){ if(isOpen() && !root.contains(e.target)) close(); });
 
     render();
@@ -1896,8 +1974,7 @@
       // only ever gets a CSS `transform` (scale) for the animation itself, so
       // the two never fight over the same property.
       outer += '<g transform="rotate('+angle+' 100 100)"><path d="'+petalPath(100,100,16,38,10,day)+'" fill="'+outerFill+'" stroke="'+stroke+'" stroke-width="'+sw+
-        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms">' +
-        '<title>'+iso+(bloomed?", checked in":"")+'</title></path></g>';
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+delay+'ms"></path></g>';
       inner += '<g transform="rotate('+(angle + 360/daysInMonth/2)+' 100 100)"><path d="'+petalPath(100,100,9,24,6,day+500)+'" fill="'+innerFill+'" stroke="'+stroke+'" stroke-width="'+(sw*0.8)+
         '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+20)+'ms"></path></g>';
       // The center bud is made of the same days as the petals, just zoomed
@@ -1907,7 +1984,7 @@
       var rad = angle * Math.PI / 180;
       var fx = 100 + 8.2 * Math.sin(rad), fy = 100 - 8.2 * Math.cos(rad);
       center += '<circle cx="'+fx+'" cy="'+fy+'" r="'+(bloomed?1.5:0.9)+'" fill="'+(bloomed?"var(--accent-mid)":"var(--border)")+
-        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+35)+'ms"><title>'+iso+(bloomed?", checked in":"")+'</title></circle>';
+        '" class="'+(bloomed?"bloomed":"")+'" style="animation-delay:'+(delay+35)+'ms"></circle>';
     }
     var defs = '<defs>' +
       '<linearGradient id="bmOuterGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent-mid)"/><stop offset="0.55" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-deep)"/></linearGradient>' +
@@ -1919,7 +1996,7 @@
     // the whole thing reads as a sparse daisy instead of a dense pompom.
     var fillRing = buildFillerRing(100, 100, 5, 11, 4.5, 14, "bmFillGrad", 300);
     return {
-      svg: '<svg class="bloom-svg" viewBox="0 0 200 200">' + defs +
+      svg: '<svg class="bloom-svg" viewBox="0 0 200 200" aria-hidden="true">' + defs +
         '<circle cx="100" cy="100" r="13" fill="var(--accent-deep)"/>' +
         '<g class="flower-spin-slow">' + fillRing + '</g>' + inner + outer + center + '</svg>',
       bloomedCount: bloomedCount,
@@ -1966,10 +2043,12 @@
       btn.addEventListener("click", function(){
         // Unlike cycle/symptom entries, a journal entry may be someone's only
         // record of an incident, so losing one to a stray tap costs more.
-        if(!confirm("Remove this journal entry? This can't be undone.")) return;
-        journal = journal.filter(function(x){ return x.id !== j.id; });
-        save(KEYS.journal, journal);
-        renderJournal();
+        confirmDialog("Remove this journal entry? This can't be undone.", "Remove").then(function(ok){
+          if(!ok) return;
+          journal = journal.filter(function(x){ return x.id !== j.id; });
+          save(KEYS.journal, journal);
+          renderJournal();
+        });
       });
       row.appendChild(btn);
       wrap.appendChild(row);
@@ -2004,11 +2083,13 @@
   });
 
   document.getElementById("wipeBtn").addEventListener("click", function(){
-    if(!confirm("This permanently erases everything Marigold has stored on this device: cycles, logs, check-ins and your journal. This cannot be undone. Continue?")) return;
-    cycles = []; logs = []; checkins = {}; journal = [];
-    Object.keys(KEYS).forEach(function(k){ try{ localStorage.removeItem(KEYS[k]); }catch(e){} });
-    renderAll();
-    announce("All Marigold data erased.");
+    confirmDialog("This permanently erases everything Marigold has stored on this device: cycles, logs, check-ins and your journal. This cannot be undone. Continue?", "Erase everything").then(function(ok){
+      if(!ok) return;
+      cycles = []; logs = []; checkins = {}; journal = [];
+      Object.keys(KEYS).forEach(function(k){ try{ localStorage.removeItem(KEYS[k]); }catch(e){} });
+      renderAll();
+      announce("All Marigold data erased.");
+    });
   });
 
   function renderAll(){
