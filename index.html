@@ -941,9 +941,17 @@
             </div>
           </div>
         </div>
-        <label class="field">Symptoms
+        <!-- A plain div, not a <label>: a wrapping label with no "for" implicitly
+             binds to the first labelable descendant it contains -- here, the
+             first chip's own checkbox. That garbled its accessible name into
+             every chip's label text concatenated, and made clicking anywhere
+             in this field double-forward a click onto that one checkbox (the
+             same label-forwarding bug fixed earlier for Flow/Mood and the
+             date pickers). Each chip already has its own proper <label>, so
+             nothing else needs replacing here. -->
+        <div class="field">Symptoms
           <div class="chip-grid" id="symptomChips"></div>
-        </label>
+        </div>
         <!-- Plain <div>s, not <label>s: a <label> wrapping a <button> makes the
              browser forward a second synthetic click to that button whenever
              anything else inside the label is clicked (e.g. an option row) --
