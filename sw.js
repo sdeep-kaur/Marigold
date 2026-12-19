@@ -1,13 +1,15 @@
 // Marigold service worker: caches the app shell so it opens offline, straight from the
 // home screen icon. Never fetches anything else — there is nothing else to fetch.
-const CACHE = "marigold-v24";
+const CACHE = "marigold-v25";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-512-maskable.png"
+  "./icons/icon-512-maskable.png",
+  "./fonts/manrope-variable.woff2",
+  "./fonts/fraunces-variable.woff2"
 ];
 
 self.addEventListener("install", (event) => {
