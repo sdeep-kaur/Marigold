@@ -1840,9 +1840,12 @@
       var btn = document.createElement("button");
       btn.className = "del"; btn.textContent = "Remove";
       btn.addEventListener("click", function(){
-        cycles = cycles.filter(function(x){ return x.id !== c.id; });
-        save(KEYS.cycles, cycles);
-        renderAll();
+        confirmDialog("Remove this period start? This can't be undone.", "Remove").then(function(ok){
+          if(!ok) return;
+          cycles = cycles.filter(function(x){ return x.id !== c.id; });
+          save(KEYS.cycles, cycles);
+          renderAll();
+        });
       });
       row.appendChild(btn);
       wrap.appendChild(row);
@@ -1865,9 +1868,12 @@
       var btn = document.createElement("button");
       btn.className = "del"; btn.textContent = "Remove";
       btn.addEventListener("click", function(){
-        logs = logs.filter(function(x){ return x.id !== l.id; });
-        save(KEYS.logs, logs);
-        renderAll();
+        confirmDialog("Remove this entry? This can't be undone.", "Remove").then(function(ok){
+          if(!ok) return;
+          logs = logs.filter(function(x){ return x.id !== l.id; });
+          save(KEYS.logs, logs);
+          renderAll();
+        });
       });
       row.appendChild(btn);
       wrap.appendChild(row);
