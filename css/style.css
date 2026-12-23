@@ -1,0 +1,803 @@
+  /* Manrope, self-hosted: the privacy claim in Settings ("no network request
+     this page can make") has to actually be true, so no Google Fonts request. */
+  @font-face{
+    font-family:"Manrope";
+    font-style:normal;
+    font-weight:400 800;
+    font-display:swap;
+    src:url("../fonts/manrope-variable.woff2") format("woff2-variations"), url("../fonts/manrope-variable.woff2") format("woff2");
+  }
+  /* Fraunces, self-hosted: a warm, slightly organic serif for the handful of
+     display moments (the wordmark, the day-count, stat numbers) that should
+     carry some personality, instead of running the same grotesque at every
+     size for every job. Everything functional stays on Manrope. */
+  @font-face{
+    font-family:"Fraunces";
+    font-style:normal;
+    font-weight:300 900;
+    font-display:swap;
+    src:url("../fonts/fraunces-variable.woff2") format("woff2-variations"), url("../fonts/fraunces-variable.woff2") format("woff2");
+  }
+  /* Design tokens: a real marigold palette, softened toward the calmer end of
+     the flower's own range on purpose — this app is used by people who may be
+     mid-period or in distress (the safety check-in exists for exactly that),
+     so the accent is a muted, sun-warmed terracotta rather than a vivid,
+     high-saturation orange: still unmistakably marigold, not alarming. Manrope
+     for every functional word, Fraunces for the handful of display moments.
+     Layout idea: Today's hero is a flower, same petal language as the Safety
+     tab's bloom, just reading your cycle instead of your check-ins — one
+     flower, used two ways, instead of a flower on one screen and a generic
+     progress ring on the other. */
+  :root{
+    --bg: #FBF4E8;
+    --surface: #FFFFFF;
+    --surface-sunken: #F1E8D8;
+    --ink: #2B1D0E;
+    --ink-soft: #72624C;
+    --border: #E6D9C2;
+    /* Pushed to match a real marigold bloom's actual saturation: hot
+       tangerine-orange, bright gold, and a true rust-red deep tone (the
+       previous --accent-deep was closer to plain brown than to the
+       mahogany-red real Tagetes petals deepen into). Still used sparingly --
+       the flower illustration, one primary action per screen, and small data
+       moments -- never chrome -- so vivid stays meaningful, not a neon wash
+       over the whole UI. */
+    --accent: #F2600C;
+    --accent-soft: #FBE2AE;
+    --accent-mid: #FDB813;
+    --accent-deep: #AF2E13;
+    --on-accent: #2B1200;
+    --sage: #8CA66E;
+    --sage-deep: #5C7A42;
+    /* A distinct blood-red family, reserved for things that represent period
+       data specifically (the symptom chip's checked mark, the cycle flower's
+       period petals, its legend swatch, the period-length stat, the "log
+       this period" button) -- kept apart from --accent/--accent-deep (the
+       general marigold orange used for check-ins, buttons, and chrome) so
+       the two stay two different signals instead of one color doing both
+       jobs. */
+    --blood-soft: #F6D7D2;
+    --blood-mid: #E3584A;
+    --blood: #C21E2A;
+    --blood-deep: #7A0F16;
+    --danger: #B23A2B;
+    --on-ink: #FFFFFF;
+    --font: "Manrope", -apple-system, "Segoe UI", sans-serif;
+    --radius: 16px;
+    --ease-out: cubic-bezier(.33,1,.68,1);
+    --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ animation-duration:0.001ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+  @media (prefers-color-scheme: dark){
+    /* Only applies when nobody has picked a theme explicitly in Settings (no
+       data-theme attribute). An explicit choice always wins over the system
+       setting, in either direction, via the two attribute rules below. */
+    :root:not([data-theme]){
+      --bg: #1A150F;
+      --surface: #241D15;
+      --surface-sunken: #1E1811;
+      --ink: #F3ECE2;
+      --ink-soft: #AD9F8C;
+      --border: #38301F;
+      --accent: #E0A05C;
+      --accent-soft: #3A2A18;
+      --accent-mid: #E8C07A;
+      --accent-deep: #F3D8B8;
+      --on-accent: #1A150F;
+      --sage: #9CBD7F;
+      --sage-deep: #CADBB3;
+      --blood-soft: #3A1816;
+      --blood-mid: #E8776B;
+      --blood: #E2554A;
+      --blood-deep: #F7C2BC;
+      --danger: #E2897C;
+      --on-ink: #1A150F;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg: #1A150F;
+    --surface: #241D15;
+    --surface-sunken: #1E1811;
+    --ink: #F3ECE2;
+    --ink-soft: #AD9F8C;
+    --border: #38301F;
+    --accent: #E0A05C;
+    --accent-soft: #3A2A18;
+    --accent-mid: #E8C07A;
+    --accent-deep: #F3D8B8;
+    --on-accent: #1A150F;
+    --sage: #9CBD7F;
+    --sage-deep: #CADBB3;
+    --blood-soft: #3A1816;
+    --blood-mid: #E8776B;
+    --blood: #E2554A;
+    --blood-deep: #F7C2BC;
+    --danger: #E2897C;
+    --on-ink: #1A150F;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"]{ color-scheme: light; }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  /* This app is used entirely by touch: kill the default double-tap-zoom
+     delay on every control, and the default gray tap flash (which clashes
+     with the palette) in favor of each control's own :active state. */
+  button, a, input, select, textarea, .chip, nav.tabs button{
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body{
+    margin:0;
+    /* Distinct from .app's own background so the centered phone-shell reads as
+       intentional framing on wider viewports, not an accidental narrow column. */
+    background:var(--surface-sunken);
+    color:var(--ink);
+    font-family:var(--font);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--font); text-wrap:balance; margin:0;}
+  button{font-family:var(--font);}
+  p{margin:0;}
+  .app{
+    max-width:460px;
+    margin:0 auto;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    position:relative;
+  }
+  /* A few petal silhouettes, pale enough to disappear into the background at
+     a glance -- so the page isn't one flat, empty field of color behind the
+     content, without competing with it for attention. Fixed to the app
+     shell, not to `main`, so they sit still while content scrolls over them,
+     like a print on paper rather than part of the data. header/main/nav all
+     need an explicit stacking context (position + z-index) or, despite this
+     being first in the markup, a positioned element paints above
+     non-positioned siblings regardless of source order. */
+  .app > header, .app > main, .app > nav{ position:relative; z-index:1; }
+  .bg-petals{
+    position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  }
+  /* Reuses the same asymmetric "petal corner" (50% 0 50% 50%) already used
+     at icon scale for the heading-bullet and stat-chip marks, just blown up
+     and faded -- so it reads as part of the same visual family, not a
+     random decorative blob dropped in. */
+  .bg-petal{ position:absolute; background:var(--accent-soft); }
+  .bg-petals .p1{ width:230px; height:230px; top:-70px; right:-80px; border-radius:50% 0 50% 50%; transform:rotate(22deg); opacity:0.55; }
+  .bg-petals .p2{ width:170px; height:170px; bottom:18%; left:-70px; border-radius:50% 0 50% 50%; transform:rotate(-20deg); opacity:0.45; }
+  .bg-petals .p3{ width:120px; height:120px; bottom:-30px; right:10%; border-radius:50% 0 50% 50%; transform:rotate(150deg); background:var(--sage); opacity:0.1; }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:calc(18px + env(safe-area-inset-top)) 20px 12px;
+    gap:10px;
+  }
+  .brand{display:flex; align-items:center; gap:9px;}
+  .brand .mark{flex-shrink:0;}
+  .brand h1{font-family:"Fraunces", var(--font); font-size:1.34rem; font-weight:560; color:var(--ink); letter-spacing:-0.01em;}
+  .brand .tagline{display:block; font-size:0.72rem; color:var(--ink-soft); font-weight:500; text-wrap:balance;}
+  button.exit{
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--ink-soft);
+    font-size:0.76rem;
+    font-weight:700;
+    padding:8px 13px;
+    border-radius:10px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform .12s ease, border-color .15s ease, color .15s ease;
+  }
+  button.exit:hover{border-color:var(--danger); color:var(--danger);}
+  button.exit:active{transform:scale(0.95); transition:transform .09s var(--ease-out);}
+
+  /* ---------- Panels ---------- */
+  main{
+    flex:1;
+    overflow-y:auto;
+    padding:4px 20px 20px;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+  }
+  main::-webkit-scrollbar{ width:8px; }
+  main::-webkit-scrollbar-track{ background:transparent; }
+  main::-webkit-scrollbar-thumb{ background:var(--border); border-radius:999px; }
+  main::-webkit-scrollbar-thumb:hover{ background:var(--ink-soft); }
+  .panel{display:none; flex-direction:column; gap:6px;}
+  .panel.active{display:flex;}
+
+  @keyframes riseIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  .panel.active .card, .panel.active .row-item, .panel.active .hero{
+    animation:riseIn .36s var(--ease-out) backwards;
+    animation-delay:calc(var(--i, 0) * 50ms);
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .card h2{font-size:1rem; font-weight:700; letter-spacing:-0.01em;}
+  .muted{color:var(--ink-soft); font-size:0.86rem; line-height:1.55;}
+
+  /* A small petal mark before every boxed section's heading -- so Log/
+     Insights/Settings read as part of the same identity instead of a
+     generic form app bolted on. The two flower hero sections (Today,
+     Safety) carry the motif at full size already and never get a card box
+     to begin with, so they're excluded by simply not being `.card`. */
+  .card > h2:first-child::before,
+  .card.flush h2::before{
+    content:""; display:inline-block; width:7px; height:7px; margin-right:7px;
+    margin-bottom:1px; border-radius:50% 0 50% 50%; background:var(--accent-mid);
+    vertical-align:middle;
+  }
+
+  /* Flush sections: for read-only history/lists, no boxed chrome, just a heading
+     and divided rows, so every screen isn't three stacked identical white cards. */
+  .card.flush{
+    background:transparent; border:none; padding:8px 20px 4px; gap:8px;
+  }
+  .card.flush h2{font-size:0.88rem; color:var(--ink-soft); font-weight:700;}
+
+  /* A card with content worth grouping but not worth boxing: same spacing
+     rhythm as `.card`, no surface/border/shadow. Used for the one CTA on
+     Today that isn't the hero and isn't a form -- so the page doesn't read
+     as an unbroken stack of identical white rectangles. */
+  .card.open{ background:transparent; border:none; box-shadow:none; padding:4px 4px 18px; }
+  .centered{ align-items:center; text-align:center; }
+  .centered > h2, .centered > p{ align-self:flex-start; }
+
+  /* The two flower hero sections (Today's cycle flower, Safety's monthly
+     bloom) are the first, most characteristic thing on their tab, so they
+     sit straight on the page background like an illustration, not inside
+     another bordered rectangle -- the one deliberately "not a card" moment
+     per screen. */
+  .hero{
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    gap:12px; padding:6px 4px 20px; margin-bottom:2px;
+  }
+  .hero > h2, .hero > p{ align-self:flex-start; }
+  .ring-wrap{ position:relative; width:222px; height:222px; margin:4px auto 2px; }
+  .cycle-svg{ width:100%; height:100%; animation:breathe 6s ease-in-out infinite; transform-origin:center; }
+  .cycle-svg path{ transition:fill .4s var(--ease-out), stroke .3s var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .cycle-svg path.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
+  /* The bud's center dots are the same per-day data as the petals, so they
+     need the same transition/bloom-in treatment the Safety bloom's dots get. */
+  .cycle-svg circle{ transition:fill .4s var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .cycle-svg circle.bloomed{ animation:petalBloom .4s var(--ease-spring) backwards; }
+  /* Text used to sit centered on top of the bud; moved below it so the bud
+     itself could carry the same data-dot treatment as the Safety bloom's
+     center without the floret dots fighting the eyebrow line for contrast. */
+  .ring-caption{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    text-align:center; margin:10px 0 2px;
+  }
+  .ring-eyebrow{ font-size:0.74rem; font-weight:700; color:var(--ink-soft); }
+  .ring-big{ font-family:"Fraunces", var(--font); font-size:1.4rem; font-weight:600; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
+
+  .ring-legend{ display:flex; justify-content:center; gap:16px; font-size:0.74rem; color:var(--ink-soft); }
+  .ring-legend .k{ display:inline-flex; align-items:center; gap:5px; }
+  .ring-legend .sw{ width:8px; height:8px; border-radius:2px; display:inline-block; }
+
+  /* Heartbeat pulse on the ring when a safety check-in is logged */
+  @keyframes heartbeat{
+    0%{ transform:scale(1); }
+    15%{ transform:scale(1.1); }
+    30%{ transform:scale(1); }
+    45%{ transform:scale(1.1); }
+    62%{ transform:scale(1); }
+    100%{ transform:scale(1); }
+  }
+  .ring-wrap.beat{ animation:heartbeat 0.9s var(--ease-out); }
+
+  .trend-note{
+    /* Plain centered text, not a flex row: the string mixes a <b> tag with
+       surrounding text, and flex splits those into separate wrapping items,
+       which broke the sentence into an odd three-column jumble. */
+    text-align:center;
+    font-size:0.8rem; color:var(--ink-soft);
+  }
+  .trend-note b{ color:var(--ink); font-weight:700; }
+
+  /* Three facts as botanical chips, not a bordered KPI row -- that divided,
+     hairline-columned layout is the generic dashboard-stat-tile pattern and
+     would look identical on a fitness or finance app. Each chip gets the
+     same asymmetric petal-leaning corner the checkbox/heading marks use, so
+     the three places this app shows a plain number all feel like one
+     family instead of one being a stock widget. */
+  .stat-row{ display:flex; gap:8px; margin-top:2px; }
+  .stat{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    padding:12px 13px;
+    background:var(--accent-soft);
+    border-radius:16px 16px 16px 5px;
+  }
+  .stat .n{ font-family:"Fraunces", var(--font); font-weight:600; font-size:1.4rem; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .stat .l{ display:flex; align-items:center; gap:5px; font-size:0.68rem; color:var(--ink-soft); line-height:1.25; }
+  .stat .l::before{
+    content:""; width:6px; height:6px; flex-shrink:0;
+    border-radius:50% 0 50% 50%; background:var(--accent-mid);
+  }
+  /* The period-length stat is the one tile that's specifically about period
+     data, so it gets the blood-red family instead of the shared orange --
+     same shape and rhythm as the other two stats, just its own color, so the
+     row isn't one flat repeated tint. */
+  .stat.blood{ background:var(--blood-soft); }
+  .stat.blood .l::before{ background:var(--blood-mid); }
+
+  /* Buttons */
+  button.primary{
+    background:var(--accent);
+    color:var(--on-accent);
+    border:none;
+    border-radius:12px;
+    padding:14px 18px;
+    font-weight:700;
+    font-size:0.95rem;
+    cursor:pointer;
+    transition:transform .22s var(--ease-spring), background .15s ease;
+  }
+  button.primary:hover{ background:var(--accent-deep); }
+  button.primary:active{ transform:scale(0.97); transition:transform .09s var(--ease-out); }
+  button.primary.sage{ background:var(--ink); color:var(--on-ink); }
+  button.primary.sage:hover{ background:var(--accent-deep); color:var(--on-ink); }
+  /* The one action that's specifically "log a period" gets the same
+     blood-red as the rest of the period data, instead of the general
+     marigold-orange every other primary button uses. */
+  button.primary.blood{ background:var(--blood); color:var(--on-ink); }
+  button.primary.blood:hover{ background:var(--blood-deep); color:var(--on-ink); }
+  /* For a destructive confirm (erase data, delete a journal entry) --
+     the --danger token, not blood-red, since blood-red means "period data"
+     everywhere else in this app and a delete action isn't that. */
+  button.primary.danger{ background:var(--danger); color:var(--on-ink); }
+  button.primary.danger:hover{ filter:brightness(0.92); }
+  button.secondary{
+    background:var(--surface-sunken);
+    color:var(--ink);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:11px 17px;
+    font-weight:600;
+    font-size:0.9rem;
+    cursor:pointer;
+    transition:transform .22s var(--ease-spring), border-color .15s ease;
+  }
+  button.secondary:hover{ border-color:var(--ink-soft); }
+  button.secondary:active{ transform:scale(0.97); transition:transform .09s var(--ease-out); }
+  button:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  /* Appearance segmented control */
+  .seg{ display:flex; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .seg-btn{
+    flex:1; background:var(--surface-sunken); border:none; border-left:1px solid var(--border);
+    padding:10px 6px; font-weight:700; font-size:0.85rem; color:var(--ink-soft);
+    cursor:pointer; transition:background .15s ease, color .15s ease, transform .22s var(--ease-spring);
+  }
+  .seg-btn:first-child{ border-left:none; }
+  .seg-btn[aria-pressed="true"]{ background:var(--ink); color:var(--on-ink); }
+  .seg-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .seg-btn:active{ transform:scale(0.96); transition:transform .08s var(--ease-out); }
+
+  /* Forms */
+  label.field, .field{ display:flex; flex-direction:column; gap:6px; font-size:0.85rem; font-weight:600; }
+  input[type=date], input[type=number], input[type=text], select, textarea{
+    font-family:var(--font);
+    border:1px solid var(--border);
+    background:var(--surface-sunken);
+    border-radius:10px;
+    padding:11px 13px;
+    font-size:0.95rem;
+    color:var(--ink);
+    width:100%;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent); outline-offset:1px;
+  }
+  /* Custom dropdowns (Flow, Mood): a plain <select>'s open panel is drawn by
+     the OS, not the page -- on some platforms that's a flat, dense list that
+     looks like a system menu dropped onto an otherwise hand-illustrated app.
+     This is a real listbox (role="listbox"/"option", arrow-key and
+     typeahead-free but Home/End/Enter/Escape navigation, aria-activedescendant),
+     just one this page draws and animates itself, so it never breaks style
+     with everything else here. */
+  .dd{ position:relative; }
+  .dd-btn{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-family:var(--font); border:1px solid var(--border); background:var(--surface-sunken);
+    border-radius:10px; padding:11px 13px; font-size:0.95rem; color:var(--ink); cursor:pointer;
+    transition:border-color .15s ease;
+  }
+  .dd-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .dd.open .dd-btn{ border-color:var(--ink-soft); }
+  .dd-arrow{
+    width:11px; height:11px; flex-shrink:0; background:var(--ink-soft);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition:transform .2s var(--ease-spring), background .15s ease;
+  }
+  .dd.open .dd-arrow{ transform:rotate(180deg); background:var(--accent); }
+  /* The Flow field is specifically period data, so its arrow and the
+     selected-option mark pick up the same blood-red the rest of the period
+     markers use, instead of the general accent every other control gets. */
+  .dd.blood.open .dd-arrow{ background:var(--blood); }
+  .dd-list{
+    position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:30;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    box-shadow:0 14px 30px rgba(0,0,0,.16); padding:6px; margin:0; list-style:none;
+    max-height:240px; overflow-y:auto; transform-origin:top center;
+    animation:ddOpen .18s var(--ease-spring) backwards;
+  }
+  @keyframes ddOpen{ from{ opacity:0; transform:scale(0.96) translateY(-4px); } to{ opacity:1; transform:scale(1) translateY(0); } }
+  .dd-list [role="option"]{
+    padding:10px 11px; border-radius:9px; font-size:0.92rem; cursor:pointer;
+    display:flex; align-items:center; gap:8px; transition:background .12s ease;
+  }
+  .dd-list [role="option"].focus{ background:var(--surface-sunken); }
+  .dd-list [role="option"][aria-selected="true"]{ font-weight:700; }
+  .dd-list [role="option"][aria-selected="true"]::before{
+    content:""; width:7px; height:7px; border-radius:50% 0 50% 50%; flex-shrink:0;
+    background:var(--accent-mid);
+  }
+  .dd.blood .dd-list [role="option"][aria-selected="true"]::before{ background:var(--blood-mid); }
+
+  /* Date picker: a real month-grid calendar in the app's own petal/color
+     language, replacing the native <input type="date">'s OS-drawn popup --
+     the biggest remaining stock-platform control before this. Shares the
+     .dd/.dd-btn chrome and open/focus states with the Flow/Mood dropdowns
+     so every custom control in the app reads as one family. */
+  .dp-icon{
+    width:14px; height:14px; flex-shrink:0; background:var(--ink-soft);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition:background .15s ease;
+  }
+  .dp.open .dp-icon{ background:var(--accent); }
+  .dp.blood.open .dp-icon{ background:var(--blood); }
+  .dp-panel{
+    position:absolute; left:0; top:calc(100% + 6px); z-index:30; width:272px; max-width:calc(100vw - 72px);
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    box-shadow:0 14px 30px rgba(0,0,0,.16); padding:14px;
+    animation:ddOpen .18s var(--ease-spring) backwards;
+  }
+  .dp-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .dp-month{ font-weight:700; font-size:0.9rem; }
+  .dp-nav{
+    width:28px; height:28px; flex-shrink:0; border-radius:50%;
+    border:1px solid var(--border); background:var(--surface-sunken); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .12s ease, transform .22s var(--ease-spring);
+  }
+  .dp-nav:hover{ border-color:var(--ink-soft); }
+  .dp-nav:active{ transform:scale(0.9); transition:transform .09s var(--ease-out); }
+  .dp-chev{ width:7px; height:7px; border-right:1.6px solid var(--ink-soft); border-bottom:1.6px solid var(--ink-soft); }
+  .dp-chev.prev{ transform:rotate(135deg); margin-left:3px; }
+  .dp-chev.next{ transform:rotate(-45deg); margin-right:3px; }
+  .dp-weekdays{
+    display:grid; grid-template-columns:repeat(7, 1fr); text-align:center;
+    font-size:0.66rem; font-weight:700; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .dp-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+  .dp-day{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    border-radius:50% 0 50% 50%; font-size:0.84rem; font-family:var(--font);
+    cursor:pointer; border:1px solid transparent; background:none; color:var(--ink);
+    transition:background .12s ease;
+  }
+  .dp-day.outside{ color:var(--ink-soft); opacity:0.45; }
+  .dp-day:hover{ background:var(--surface-sunken); }
+  .dp-day.today{ border-color:var(--ink-soft); font-weight:700; }
+  .dp-day.selected{ background:var(--accent); color:var(--on-accent); font-weight:700; }
+  .dp.blood .dp-day.selected{ background:var(--blood); color:var(--on-ink); }
+
+  /* Custom confirm dialog -- replaces the browser's native confirm(), which
+     can't be styled or themed and is the one thing left that looked like a
+     plain OS/website alert box instead of part of this app. */
+  .confirm-overlay{
+    position:fixed; inset:0; z-index:100; display:none;
+    align-items:center; justify-content:center; padding:24px;
+    background:rgba(0,0,0,.4);
+  }
+  .confirm-overlay.active{ display:flex; }
+  .confirm-box{
+    width:100%; max-width:340px; background:var(--surface); color:var(--ink);
+    border-radius:18px; padding:22px 20px 18px; box-shadow:0 20px 50px rgba(0,0,0,.28);
+    animation:ddOpen .2s var(--ease-spring) backwards;
+  }
+  .confirm-box p{ margin:0 0 18px; font-size:0.94rem; line-height:1.45; }
+  .confirm-actions{ display:flex; gap:10px; justify-content:flex-end; }
+  .confirm-actions button{ padding:10px 16px; font-size:0.88rem; }
+
+  textarea{ resize:vertical; min-height:64px; }
+  /* The native resize grip (diagonal stock-gray lines) is only stylable in
+     WebKit/Blink; blending it into the field instead of leaving it a flat
+     system gray keeps it from reading as a leftover default. */
+  textarea::-webkit-resizer{ background-color:transparent; background-image:none; }
+
+  /* Number steppers (Settings: typical cycle/period length): the native
+     up/down spin arrows are a classic stock-OS control. Hidden in favor of
+     explicit +/- buttons in the app's own petal-cornered button language. */
+  .stepper{ display:flex; align-items:center; gap:8px; }
+  .stepper input[type=number]{ flex:1; min-width:0; text-align:center; -moz-appearance:textfield; }
+  .stepper input[type=number]::-webkit-inner-spin-button,
+  .stepper input[type=number]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+  .step-btn{
+    width:40px; height:40px; flex-shrink:0; border-radius:50% 0 50% 50%;
+    border:1px solid var(--border); background:var(--surface-sunken); color:var(--ink);
+    font-size:1.15rem; font-weight:700; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .12s ease, transform .22s var(--ease-spring);
+  }
+  .step-btn:hover{ border-color:var(--ink-soft); }
+  .step-btn:active{ transform:scale(0.9); transition:transform .09s var(--ease-out); }
+  .step-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .chip-grid{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    display:inline-flex; align-items:center; gap:7px;
+    border:1px solid var(--border);
+    background:var(--surface-sunken);
+    border-radius:9px;
+    padding:8px 12px;
+    font-size:0.85rem;
+    cursor:pointer;
+    user-select:none;
+    transition:background .12s ease, border-color .12s ease, transform .22s var(--ease-spring);
+  }
+  .chip:active{ transform:scale(0.96); transition:transform .08s var(--ease-out); }
+  /* Visually hidden, not display:none: the checkbox has to stay in the tab order
+     and reachable by a screen reader, with the ::before box as its visible proxy. */
+  .chip input, .visually-hidden{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  /* A petal silhouette, not a plain checkbox square -- the one place this
+     app's smallest interactive control still carries the flower motif. At
+     rest it's just an outline, same neutral family as every other unchecked
+     control; checked, it stays the same drop/petal shape (no reset to a flat
+     square) and simply fills solid blood-red, reading as a drop of period
+     data rather than a generic checkmark. */
+  .chip::before{
+    content:""; width:14px; height:14px; flex-shrink:0;
+    border:1.5px solid var(--border); background-color:var(--surface);
+    background-image:linear-gradient(var(--blood), var(--blood));
+    background-repeat:no-repeat; background-position:bottom; background-size:100% 0%;
+    border-radius:50% 0 50% 50%; transform:rotate(-45deg);
+    transition:background-color .12s ease, border-color .12s ease;
+  }
+  /* Checked state is carried entirely by the drop: the chip itself keeps its
+     resting background, border and weight, and only the drop fills with
+     blood-red, from the bottom up, like it's actually collecting the color,
+     each time the chip is checked. */
+  .chip.checked::before{
+    border-color:var(--blood);
+    animation:dropFill .4s var(--ease-out) forwards;
+  }
+  @keyframes dropFill{ from{ background-size:100% 0%; } to{ background-size:100% 100%; } }
+
+  /* List rows: flush, divided by a hairline, not boxed */
+  .row-list{ display:flex; flex-direction:column; }
+  .row-item{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    padding:11px 2px;
+    border-bottom:1px solid var(--border);
+  }
+  .row-list .row-item:last-child{ border-bottom:none; }
+  .row-item .meta{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  .row-item button.del{ margin-top:2px; }
+  .row-item .meta b{ font-size:0.92rem; font-weight:700; }
+  .row-item .meta span{ font-size:0.76rem; color:var(--ink-soft); }
+  .row-item button.del{
+    background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:0.78rem; font-weight:700;
+    padding:6px 8px;
+  }
+  .row-item button.del:hover{ color:var(--danger); }
+  .empty{ font-size:0.86rem; color:var(--ink-soft); padding:6px 2px; }
+
+  /* Insight bars */
+  .bar-row{ display:flex; align-items:center; gap:10px; padding:7px 0; }
+  .bar-row .label{ width:92px; font-size:0.8rem; flex-shrink:0; }
+  .bar-track{ flex:1; height:8px; background:var(--surface-sunken); border-radius:999px; overflow:hidden; }
+  /* Bars are built at width:0 and grown to their real value a frame later
+     (see renderInsights), each on its own delay, so the chart visibly fills
+     with your data on arrival instead of appearing pre-drawn. */
+  .bar-fill{
+    height:100%; width:0; background:linear-gradient(90deg, var(--accent-mid), var(--accent-deep)); border-radius:999px;
+    transition:width .5s var(--ease-out);
+    transition-delay:calc(var(--i, 0) * 45ms);
+  }
+  .bar-row .count{ font-size:0.78rem; color:var(--ink-soft); width:22px; text-align:right; }
+
+  /* A stat's digits pop once when the value actually changes (new period or
+     cycle logged), the only sighted confirmation that number moved --
+     otherwise it just silently becomes a different number. */
+  @keyframes statPop{ 0%{ transform:scale(1); } 45%{ transform:scale(1.22); } 100%{ transform:scale(1); } }
+  .stat .n.pop{ animation:statPop .4s var(--ease-spring); }
+
+  /* Save confirmation toast: the only feedback a save previously gave a
+     sighted user was the form silently clearing. Shares the same message
+     as the aria-live announcement, just made visible. */
+  .toast{
+    position:absolute; left:50%; bottom:calc(70px + env(safe-area-inset-bottom));
+    transform:translate(-50%, 6px);
+    max-width:calc(100% - 40px);
+    background:var(--ink); color:var(--on-ink);
+    font-size:0.82rem; font-weight:700;
+    padding:10px 18px; border-radius:999px;
+    box-shadow:0 10px 24px rgba(0,0,0,.22);
+    opacity:0; pointer-events:none; z-index:40;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:opacity .25s var(--ease-out), transform .25s var(--ease-out);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  /* Safety */
+  .checkin-btn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:16px; border-radius:12px; border:none; cursor:pointer;
+    font-weight:700; font-size:1rem;
+    transition:transform .22s var(--ease-spring), background .15s ease;
+  }
+  .checkin-btn:active{ transform:scale(0.98); transition:transform .09s var(--ease-out); }
+  .checkin-btn.todo{ background:var(--ink); color:var(--on-ink); }
+  .checkin-btn.done{ background:var(--accent-soft); color:var(--accent-deep); border:1px solid var(--accent-mid); }
+  .checkin-btn .tick{ width:18px; height:18px; flex-shrink:0; }
+  .checkin-btn .tick path{
+    stroke-dasharray:1; stroke-dashoffset:1;
+    animation:tickDraw .4s var(--ease-out) forwards;
+  }
+  @keyframes tickDraw{ to{ stroke-dashoffset:0; } }
+  /* Monthly bloom: one petal per day of the current month, radiating from a center
+     bud. A checked-in day's petal fills in; everything else stays pale — no visual
+     difference between "missed" and "not yet", so it never reads as punitive. Each
+     bloomed petal grows in from the center, staggered by day, so the flower visibly
+     builds itself up to today whenever it renders. */
+  .bloom-wrap{ width:200px; height:200px; margin:4px auto 0; }
+  .bloom-svg{ width:100%; height:100%; animation:breathe 6.5s ease-in-out infinite; transform-origin:center; }
+  .bloom-svg path{
+    transition:fill .45s var(--ease-out), stroke .3s var(--ease-out);
+    transform-box:fill-box; transform-origin:center;
+  }
+  @keyframes petalBloom{
+    from{ transform:scale(0.2); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+  /* A living flower isn't a static illustration: a very slow, low-amplitude
+     breathing scale on the whole bloom, plus an even slower rotation of just
+     the innermost decorative petal ring (never the data ring -- rotating the
+     days themselves would misalign the period/fertile legend). Both are slow
+     and subtle enough to read as "alive," not "spinning." */
+  @keyframes breathe{ 0%, 100%{ transform:scale(1); } 50%{ transform:scale(1.018); } }
+  @keyframes slowSpin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+  .flower-spin-slow{ transform-box:view-box; animation:slowSpin 110s linear infinite; }
+  .cycle-svg .flower-spin-slow{ transform-origin:111px 111px; }
+  .bloom-svg .flower-spin-slow{ transform-origin:100px 100px; }
+  .intro-flower .flower-spin-slow{ transform-origin:90px 90px; }
+  /* Positional rotation lives on the wrapping <g> (a plain SVG attribute, never
+     touched by CSS); the bloom-in animation only ever sets `transform` on the
+     petal `<path>` itself. Animating `transform` on an element that also carries a
+     rotate() presentation attribute makes the CSS value replace the attribute
+     entirely, which is what threw the checked-in petals out of position. */
+  .bloom-svg path.bloomed{ animation:petalBloom .5s var(--ease-spring) backwards; }
+  /* Center florets are the same per-day data as the petals, just miniaturized --
+     each dot bloods in on the same stagger so the bud finishes the sequence
+     the petals start, instead of sitting there as inert decoration. */
+  .bloom-svg circle{
+    transition:fill .45s var(--ease-out), r .3s var(--ease-out);
+    transform-box:fill-box; transform-origin:center;
+  }
+  .bloom-svg circle.bloomed{ animation:petalBloom .4s var(--ease-spring) backwards; }
+  .bloom-caption{ text-align:center; font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
+
+  footer.privacy{
+    margin-top:2px;
+    margin-bottom:14px;
+    padding:15px;
+    border-radius:var(--radius);
+    background:var(--surface-sunken);
+    color:var(--ink-soft);
+    font-size:0.78rem;
+    line-height:1.55;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+  }
+  footer.privacy svg{ flex-shrink:0; margin-top:2px; color:var(--ink-soft); }
+
+  /* Bottom nav: flat bar, hairline top border. The active tab is marked by
+     weight/darkness (ink, bolder) plus one small gold dot -- not a full
+     recolor of the icon -- so the hero accent stays rare instead of tinting
+     every piece of chrome the way it used to. */
+  nav.tabs{
+    display:flex;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    padding:8px 6px calc(6px + env(safe-area-inset-bottom));
+    flex-shrink:0;
+  }
+  nav.tabs button{
+    position:relative;
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; cursor:pointer;
+    padding:6px 2px;
+    color:var(--ink-soft);
+    font-size:0.65rem;
+    font-weight:700;
+    border-radius:10px;
+    transition:color .15s ease, transform .22s var(--ease-spring);
+  }
+  nav.tabs button svg{ width:20px; height:20px; transition:stroke .15s ease; }
+  nav.tabs button.active{ color:var(--ink); }
+  nav.tabs button.active svg{ stroke:var(--ink); }
+  nav.tabs button.active::after{
+    content:""; position:absolute; top:1px; width:4px; height:4px;
+    border-radius:50%; background:var(--accent);
+  }
+  nav.tabs button:active{ transform:scale(0.92); transition:transform .08s var(--ease-out); }
+  nav.tabs button:focus-visible, button:focus-visible, .chip:focus-within{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* Decoy / quick-exit screen */
+  .decoy{
+    position:fixed; inset:0; background:var(--surface-sunken); color:var(--ink);
+    display:none; flex-direction:column; z-index:50;
+    font-family:var(--font);
+  }
+  .decoy.active{ display:flex; }
+  .decoy .wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:30px; text-align:center; }
+  .decoy .temp{ font-size:3.4rem; font-weight:800; }
+  .decoy .cloud{
+    cursor:pointer; opacity:0.9; color:var(--ink-soft);
+    background:none; border:none; padding:4px; border-radius:50%; font-family:var(--font);
+  }
+  .decoy .cloud:focus-visible{ outline:2px solid var(--ink-soft); outline-offset:3px; }
+  .decoy .hint{ font-size:0.7rem; color:var(--ink-soft); margin-top:26px; }
+
+  /* One-time intro bloom: shown only on the very first launch ever (a
+     localStorage flag, set the moment it's dismissed), never again -- this
+     app's whole point is to open fast and disappear fast (Quick exit), so
+     an animated splash can never be something that stands between a daily
+     visit and the app. Instantly skippable by tap, key, or just waiting it
+     out; reduced-motion skips it entirely (decided synchronously, before
+     paint, by the inline script right after this element). */
+  .intro-overlay{
+    position:fixed; inset:0; z-index:200;
+    background:var(--bg);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    cursor:pointer;
+    transition:opacity .4s var(--ease-out);
+  }
+  .intro-overlay.show{ display:flex; }
+  .intro-overlay.hide{ opacity:0; pointer-events:none; }
+  .intro-overlay:focus-visible{ outline:none; }
+  .intro-flower{ width:180px; height:180px; }
+  .intro-flower svg{ width:100%; height:100%; overflow:visible; }
+  .intro-flower path{ transform-box:fill-box; transform-origin:center; }
+  .intro-flower path.bloomed{ animation:petalBloom .6s var(--ease-spring) backwards; }
+  .intro-word{
+    font-family:"Fraunces", var(--font); font-size:1.7rem; font-weight:600; color:var(--ink);
+    opacity:0; animation:introIn .5s var(--ease-out) 1.05s forwards;
+  }
+  .intro-hint{
+    font-size:0.72rem; color:var(--ink-soft);
+    opacity:0; animation:introIn .5s var(--ease-out) 1.45s forwards;
+  }
+  @keyframes introIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
